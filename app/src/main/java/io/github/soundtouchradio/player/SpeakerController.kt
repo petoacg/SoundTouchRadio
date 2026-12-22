@@ -37,6 +37,9 @@ data class SpeakerState(
     val phoneOnCellular: Boolean = false,
     /** «Este móvil»: dirección que está abriendo el reproductor del teléfono (1.10.1). */
     val phoneUrl: String? = null,
+    /** Salida BT (1.21.0): si hay un altavoz o auriculares Bluetooth conectados y su nombre. */
+    val btConnected: Boolean = false,
+    val btDeviceName: String? = null,
     val muted: Boolean = false,
     val info: DeviceInfo? = null,
     val nowPlaying: NowPlaying? = null,

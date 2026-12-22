@@ -91,11 +91,16 @@ fun DiagnosticsScreen(vm: AppViewModel, snackbar: SnackbarHostState, onBack: () 
         TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_diagnostico)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, Txt.s(R.string.ui_volver)) } })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(bottom = 24.dp)) {
-            // «Este móvil» (1.10.1): con el móvil como destino, su ficha va primero; la del SoundTouch, plegada.
+            // Con MÓVIL o BT, su ficha va primero y el SoundTouch queda plegado (y sin sondear la LAN hasta abrirlo).
+            val outputBus by vm.outputBus.collectAsStateWithLifecycle()
             val onPhone by vm.onPhone.collectAsStateWithLifecycle()
             var showSpeaker by rememberSaveable { mutableStateOf(false) }
+            androidx.compose.runtime.DisposableEffect(outputBus, showSpeaker) {
+                vm.setDiagnosticsOpen(outputBus == io.github.soundtouchradio.data.OutputBus.WIFI || showSpeaker)
+                onDispose { vm.setDiagnosticsOpen(false) }
+            }
             if (onPhone) {
-                SectionTitle(Txt.s(R.string.ui_este_movil))
+                SectionTitle(if (outputBus == io.github.soundtouchradio.data.OutputBus.BLUETOOTH) Txt.s(R.string.ui_bluetooth) else Txt.s(R.string.ui_este_movil))
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Field(Txt.s(R.string.ui_diag_salida), state.phoneOutput ?: "—")
                     Field(Txt.s(R.string.ui_estado), Copy.phaseLine(state.phase))
@@ -222,7 +227,7 @@ fun DiagnosticsScreen(vm: AppViewModel, snackbar: SnackbarHostState, onBack: () 
             log.forEach { e ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)) {
                     PilotLight(if (e.ok) Pilot.ON else Pilot.ERROR, Modifier.padding(top = 5.dp, end = 10.dp), size = 8.dp)
-                    Text(time.format(Date(e.timeMillis)), style = MaterialTheme.typography.bodySmall.merge(Tabular), color = cs.onSurfaceVariant, modifier = Modifier.width(64.dp))
+                    Text(time.format(Date(e.timeMillis)), style = MaterialTheme.typography.bodySmall.merge(Tabular), color = cs.onSurfaceVariant, maxLines = 1, softWrap = false, modifier = Modifier.width(78.dp))
                     Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_ms, (e.method).toString(), (e.target).toString(), (e.outcome).toString(), (e.durationMs).toString()), style = MaterialTheme.typography.bodySmall.merge(Tabular))
                 }
             }

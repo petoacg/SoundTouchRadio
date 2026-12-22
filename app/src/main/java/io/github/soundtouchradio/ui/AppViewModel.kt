@@ -6,6 +6,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.soundtouchradio.App
+import io.github.soundtouchradio.data.OutputBus
 import io.github.soundtouchradio.data.Seed
 import io.github.soundtouchradio.data.SettingsRepository
 import io.github.soundtouchradio.data.SpeakerRecord
@@ -104,15 +105,57 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .map { it?.let(c::controllerFor) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Destino «Este móvil» (1.10.0). */
-    val onPhone: StateFlow<Boolean> = settings.map { it.playOnPhone }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Bus de salida activo (1.21.0): MÓVIL, BT o WI-FI. */
+    val outputBus: StateFlow<OutputBus> = combine(settings, speakers) { s, spks ->
+        c.effectiveBus(s, spks)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, c.effectiveBus())
 
-    /** Estado del destino elegido: el altavoz activo o el reproductor del móvil, con la misma forma. */
-    val speakerState: StateFlow<SpeakerState> = combine(activeController, onPhone) { ctrl, phone -> ctrl to phone }
-        .flatMapLatest { (ctrl, phone) -> if (phone) c.phone.state else ctrl?.state ?: flowOf(SpeakerState()) }
+    /** true cuando la salida elegida usa el reproductor local (MÓVIL o BT). */
+    val onPhone: StateFlow<Boolean> = outputBus
+        .map { it != OutputBus.WIFI }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, c.effectiveBus() != OutputBus.WIFI)
+
+    /** Estado del destino elegido: el altavoz Wi-Fi o el reproductor local (MÓVIL / BT), con la misma forma. */
+    val speakerState: StateFlow<SpeakerState> = combine(activeController, outputBus) { ctrl, bus -> ctrl to bus }
+        .flatMapLatest { (ctrl, bus) ->
+            if (bus != OutputBus.WIFI) {
+                val s = settings.value
+                c.phone.setBus(bus, s.preferredBtAddress, s.preferredBtName)
+                c.phone.state
+            } else {
+                ctrl?.state ?: flowOf(SpeakerState())
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SpeakerState())
 
-    private fun phoneMode() = settings.value.playOnPhone
+    /**
+     * Estado eléctrico del equipo (1.21.0):
+     * - En MÓVIL / BT: arranca apagado en frío; pasa a encendido al pulsar ⏻ o si ya hay audio activo en segundo plano.
+     * - En WI-FI: refleja el estado real confirmado del altavoz SoundTouch (speakerOn == true).
+     */
+    val poweredOn: StateFlow<Boolean> = combine(outputBus, c.localPowerOn, speakerState) { bus, localOn, st ->
+        when (bus) {
+            OutputBus.WIFI -> st.speakerOn == true
+            OutputBus.PHONE, OutputBus.BLUETOOTH -> localOn ||
+                st.phase is io.github.soundtouchradio.player.Phase.Playing ||
+                st.phase is io.github.soundtouchradio.player.Phase.Buffering ||
+                st.phase is io.github.soundtouchradio.player.Phase.Paused ||
+                st.phase is io.github.soundtouchradio.player.Phase.Resolving
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Última emisora sintonizada (para marcarla en ámbar en ESPERA y reanudar con ▶❚❚ tras Stop). */
+    val tunedStationId: StateFlow<String?> = combine(speakerState, settings, stations) { st, s, list ->
+        val candidate = st.stationId ?: s.lastStationId
+            ?: SettingsRepository.normalized(s.presets).firstOrNull { it != null }
+            ?: list.firstOrNull()?.id
+        if (candidate != null && (list.any { it.id == candidate } || st.stationId == candidate)) candidate
+        else list.firstOrNull()?.id
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun currentBus(): OutputBus = c.effectiveBus()
+    private fun phoneMode(): Boolean = currentBus() != OutputBus.WIFI
+    fun setDiagnosticsOpen(open: Boolean) = c.setDiagnosticsOpen(open)
 
     /** Lo que suena ahora en un destino, para pasarlo al otro al cambiar. */
     private fun nowPlayingRequest(st: SpeakerState): PlayRequest? {
@@ -123,21 +166,76 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return PlayRequest(st.stationId, st.stationName ?: Txt.s(R.string.ui_radio_3), url)
     }
 
-    /** Cambiar de destino: lo que sonaba se para en el anterior y sigue en el nuevo. */
-    private fun switchTo(phone: Boolean, speakerId: String? = null) {
+    /** Cambiar entre las tres salidas (MÓVIL, BT, WI-FI): si algo sonaba, pasa a la nueva salida si está lista. */
+    fun selectBus(target: OutputBus, speakerId: String? = null) {
+        val prevBus = currentBus()
         val before = speakerState.value
-        val wasPhone = phoneMode()
+        val wasOn = poweredOn.value
         val req = nowPlayingRequest(before)
-        if (wasPhone == phone && (speakerId == null || speakerId == activeSpeaker.value?.id)) return
-        if (req != null) { if (wasPhone) c.phone.stop() else activeController.value?.stopPlayback() }
-        c.settings.update { it.copy(playOnPhone = phone, activeSpeakerId = speakerId ?: it.activeSpeakerId) }
-        if (req != null) viewModelScope.launch {
-            kotlinx.coroutines.delay(300)
-            if (phone) c.phone.play(req) else activeSpeaker.value?.let { c.controllerFor(it).play(req) }
+        if (prevBus == target && (speakerId == null || speakerId == activeSpeaker.value?.id)) return
+        val wasLocal = prevBus != OutputBus.WIFI
+        val toLocal = target != OutputBus.WIFI
+        // Si salimos de un bus que estaba sonando hacia otro, paramos el anterior (salvo MÓVIL↔BT si BT conectado).
+        if (req != null) {
+            if (wasLocal && !toLocal) c.phone.stop()
+            else if (!wasLocal && toLocal) activeController.value?.stopPlayback()
+            else if (wasLocal && toLocal && target == OutputBus.BLUETOOTH) {
+                c.phone.refreshOutput()
+                // No dejar sonando por el altavoz del móvil cuando el usuario cambió explícitamente a BT sin dispositivo.
+                if (!c.phone.state.value.btConnected) c.phone.stop()
+            }
+        }
+        c.settings.update {
+            it.copy(
+                outputBus = target,
+                playOnPhone = toLocal,
+                activeSpeakerId = speakerId ?: it.activeSpeakerId,
+            )
+        }
+        if (toLocal) {
+            val s = settings.value
+            c.phone.setBus(target, s.preferredBtAddress, s.preferredBtName)
+            if (wasOn) c.setLocalPower(true)
+        }
+        c.syncWifiMonitoring()
+        if (req != null) {
+            when (target) {
+                OutputBus.PHONE -> {
+                    c.setLocalPower(true)
+                    if (!wasLocal) viewModelScope.launch { kotlinx.coroutines.delay(250); c.phone.play(req) }
+                }
+                OutputBus.BLUETOOTH -> {
+                    c.setLocalPower(true)
+                    if (c.phone.state.value.btConnected) {
+                        if (!wasLocal) viewModelScope.launch { kotlinx.coroutines.delay(250); c.phone.play(req) }
+                    } else {
+                        snack(Snack(Txt.s(R.string.ui_bt_sin_dispositivo)))
+                    }
+                }
+                OutputBus.WIFI -> {
+                    viewModelScope.launch {
+                        kotlinx.coroutines.delay(300)
+                        activeSpeaker.value?.let { c.controllerFor(it).play(req) }
+                    }
+                }
+            }
         }
     }
 
-    fun selectPhone() = switchTo(phone = true)
+    fun selectPhone() = selectBus(OutputBus.PHONE)
+
+    fun selectBluetoothDevice(address: String, name: String) {
+        c.settings.update { it.copy(preferredBtAddress = address, preferredBtName = name) }
+        c.phone.setBus(OutputBus.BLUETOOTH, address, name)
+        selectBus(OutputBus.BLUETOOTH)
+    }
+
+    fun refreshBluetoothOutput() {
+        val s = settings.value
+        val bus = currentBus()
+        if (bus != OutputBus.WIFI) c.phone.setBus(bus, s.preferredBtAddress, s.preferredBtName)
+        else c.phone.refreshOutput()
+    }
 
     // --- Ecualizador de «Este móvil» (1.10.2) --------------------------------------------------
 
@@ -272,19 +370,65 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // --- Reproducción ---------------------------------------------------------------
 
     fun play(station: Station) {
-        if (phoneMode()) return c.phone.play(PlayRequest(station.id, station.name, station.url))
-        val ctrl = activeController.value ?: return snack(Snack(
-            Txt.s(R.string.ui_primero_vincula_un_altavoz),
-            actionLabel = Txt.s(R.string.ui_este_movil).uppercase(),
-            action = { selectPhone(); play(station) },
-        ))
-        ctrl.play(PlayRequest(station.id, station.name, station.url))
+        // Recordar siempre la última emisora sintonizada (si es una emisora guardada, no una prueba temporal del directorio).
+        if (stations.value.any { it.id == station.id }) {
+            c.settings.update { it.copy(lastStationId = station.id) }
+        }
+        when (currentBus()) {
+            OutputBus.PHONE -> {
+                c.setLocalPower(true)
+                c.phone.play(PlayRequest(station.id, station.name, station.url))
+            }
+            OutputBus.BLUETOOTH -> {
+                c.phone.refreshOutput()
+                c.setLocalPower(true)
+                if (!c.phone.state.value.btConnected) {
+                    snack(Snack(Txt.s(R.string.ui_bt_conecta_primero)))
+                    return
+                }
+                c.phone.play(PlayRequest(station.id, station.name, station.url))
+            }
+            OutputBus.WIFI -> {
+                val ctrl = activeController.value ?: return snack(Snack(
+                    Txt.s(R.string.ui_primero_vincula_un_altavoz),
+                    actionLabel = Txt.s(R.string.ui_bus_movil),
+                    action = { selectBus(OutputBus.PHONE); play(station) },
+                ))
+                ctrl.play(PlayRequest(station.id, station.name, station.url))
+            }
+        }
     }
 
     fun playPreset(slot: Int) { presets.value.getOrNull(slot)?.let(::play) }
     fun stop() { if (phoneMode()) c.phone.stop() else activeController.value?.stopPlayback() }
     fun pause() { if (phoneMode()) c.phone.pause() else activeController.value?.pause() }
     fun resume() { if (phoneMode()) c.phone.resume() else activeController.value?.resume() }
+
+    /**
+     * Botón fijo ▶❚❚ (1.21.0): nunca cambia de icono.
+     * Si está sonando → pausa (o detiene si el altavoz no admite pausa).
+     * Si está en pausa → continúa.
+     * Si está detenido o en espera (arregla el bloqueo tras Stop) → vuelve a lanzar la emisora sintonizada.
+     */
+    fun togglePlayPause() {
+        if (!poweredOn.value) return
+        val st = speakerState.value
+        val ph = st.phase
+        when {
+            ph is io.github.soundtouchradio.player.Phase.Playing -> {
+                if (phoneMode() || st.pauseAvailable) pause() else stop()
+            }
+            ph is io.github.soundtouchradio.player.Phase.Paused -> resume()
+            else -> {
+                val id = tunedStationId.value
+                val station = stations.value.firstOrNull { it.id == id }
+                    ?: st.resolved?.originalUrl?.let { url -> Station(id = st.stationId ?: "last", name = st.stationName ?: Txt.s(R.string.ui_radio_3), url = url) }
+                    ?: presets.value.firstOrNull { it != null }
+                    ?: stations.value.firstOrNull()
+                if (station != null) play(station)
+            }
+        }
+    }
     fun setVolume(v: Int) { if (phoneMode()) c.phone.setVolume(v) else activeController.value?.setVolume(v) }
     fun stepVolume(delta: Int) { if (phoneMode()) c.phone.stepVolume(delta) else activeController.value?.stepVolume(delta * settings.value.volumeStep.coerceAtLeast(1)) }
     // --- Puente de redirección a https (1.9.5, experimental) ---------------------------------
@@ -330,9 +474,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
     fun toggleMute() { if (phoneMode()) c.phone.toggleMute() else activeController.value?.toggleMute() }
-    /** Encender/apagar con confirmación del altavoz (ver SpeakerController.setPower). */
+    /** Encender/apagar en las tres salidas (1.21.0): local en MÓVIL/BT, real confirmado en WI-FI. */
     fun setPower(on: Boolean) {
-        val ctrl = activeController.value ?: return
+        if (phoneMode()) {
+            if (on) {
+                c.setLocalPower(true)
+                c.phone.refreshOutput()
+                c.phone.refreshVolume()
+            } else {
+                c.phone.stop()
+                c.setLocalPower(false)
+            }
+            return
+        }
+        val ctrl = activeController.value ?: return snack(Snack(Txt.s(R.string.ui_primero_vincula_un_altavoz)))
         val name = activeSpeaker.value?.name ?: Txt.s(R.string.ui_el_altavoz)
         viewModelScope.launch {
             when (ctrl.setPower(on)) {
@@ -483,7 +638,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val rec = r.toRecord(manual, System.currentTimeMillis()) ?: return
         if (phoneMode()) c.phone.stop()
         c.speakers.remember(rec)
-        c.settings.update { it.copy(activeSpeakerId = rec.id, playOnPhone = false) }
+        c.settings.update { it.copy(activeSpeakerId = rec.id, outputBus = OutputBus.WIFI, playOnPhone = false) }
+        c.syncWifiMonitoring()
         snack(Snack(Txt.s(R.string.ui_vinculado, rec.name)))
         _link.value = null
     }
@@ -503,7 +659,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun selectSpeaker(id: String) = switchTo(phone = false, speakerId = id)
+    fun selectSpeaker(id: String) = selectBus(OutputBus.WIFI, speakerId = id)
 
     fun forgetSpeaker(id: String) {
         c.speakers.forget(id)

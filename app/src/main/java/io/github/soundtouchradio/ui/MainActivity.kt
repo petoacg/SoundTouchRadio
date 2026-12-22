@@ -92,8 +92,10 @@ private fun AppNav(vm: AppViewModel) {
                 onSettings = { nav.navigate("settings") },
                 onAlarm = { nav.navigate("alarm") },
                 onSearch = { nav.navigate("search") },
+                onBluetooth = { nav.navigate("bluetooth") },
             )
         }
+        composable("bluetooth") { io.github.soundtouchradio.ui.screens.BluetoothScreen(vm, snackbar, onBack = { nav.popBackStack() }) }
         composable("search") { io.github.soundtouchradio.ui.screens.SearchScreen(vm, snackbar, onBack = { nav.popBackStack() }) }
         composable("station/{id}") { entry ->
             val id = entry.arguments?.getString("id")

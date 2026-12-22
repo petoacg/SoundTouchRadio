@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 @Serializable
+enum class OutputBus { PHONE, BLUETOOTH, WIFI }
+
+@Serializable
 data class Station(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -50,6 +53,13 @@ data class Settings(
     val httpsBridge: Boolean? = null,
     /** Destino de la radio (1.10.0): false = el altavoz activo; true = «Este móvil». */
     val playOnPhone: Boolean = false,
+    /** Salida activa (1.21.0): MÓVIL, BT o WI-FI. null = se deduce de playOnPhone / altavoces vinculados. */
+    val outputBus: OutputBus? = null,
+    /** Última emisora sintonizada (1.21.0): se conserva en espera y al reiniciar la app. */
+    val lastStationId: String? = null,
+    /** Dispositivo Bluetooth preferido para la salida BT (1.21.0). */
+    val preferredBtAddress: String? = null,
+    val preferredBtName: String? = null,
     /** Ecualizador de «Este móvil», un ajuste por salida (clave: nombre de la salida) (1.10.2). */
     val eq: Map<String, io.github.soundtouchradio.player.EqSetting> = emptyMap(),
 )

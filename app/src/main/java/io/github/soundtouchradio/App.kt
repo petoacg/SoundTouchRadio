@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import io.github.soundtouchradio.data.OutputBus
+import io.github.soundtouchradio.data.Settings
 import io.github.soundtouchradio.data.SettingsRepository
 import io.github.soundtouchradio.data.SpeakerRecord
 import io.github.soundtouchradio.data.SpeakerRepository
@@ -23,6 +25,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -52,9 +56,21 @@ class AppContainer(app: Application) {
     val internet = Http.internet()
     val probe = StreamProbe(internet)
     /** Puente de redirección a https (1.9.5, experimental): solo se usa si la prueba de Diagnóstico salió bien. */
-    /** «Este móvil» (1.10.0): reproductor del teléfono. Se crea al usarlo por primera vez. */
+    /** Estado eléctrico del receptor local (MÓVIL y BT): arranca apagado en frío salvo audio ya activo. */
+    private val _localPowerOn = MutableStateFlow(false)
+    val localPowerOn: StateFlow<Boolean> = _localPowerOn
+    fun setLocalPower(on: Boolean) { _localPowerOn.value = on }
+    /** Reproductor local para MÓVIL y BT (1.10.0; buses separados en 1.21.0). */
     val phone by lazy {
-        io.github.soundtouchradio.player.PhonePlayer(app, probe, scope) { output -> settings.settings.value.eq[output] ?: io.github.soundtouchradio.player.EqSetting() }
+        io.github.soundtouchradio.player.PhonePlayer(
+            app, probe, scope,
+            eqFor = { output -> settings.settings.value.eq[output] ?: io.github.soundtouchradio.player.EqSetting() },
+            isForeground = { foreground },
+        ).also { ph ->
+            val s = settings.settings.value
+            val bus = effectiveBus(s, speakers.speakers.value)
+            if (bus != OutputBus.WIFI) ph.setBus(bus, s.preferredBtAddress, s.preferredBtName)
+        }
     }
     val redirect = io.github.soundtouchradio.player.RedirectBridge({ io.github.soundtouchradio.player.RedirectBridge.wifiIpv4(app) },
         onRequest = { path, status, started -> log.add("PUENTE", "altavoz → $path", if (status == 302) "302 → https" else "HTTP $status", status == 302, started) })
@@ -85,7 +101,33 @@ class AppContainer(app: Application) {
     /** Botones físicos de volumen con la pantalla bloqueada (1.8.0): sigue al altavoz activo mientras suena. */
     val media = io.github.soundtouchradio.player.MediaPresence(app) { settings.settings.value.volumeStep }
     private var foreground = false
+    private var diagnosticsOpen = false
     private var reconnectJob: Job? = null
+
+    /** Bus de salida efectivo (1.21.0): migra automáticamente desde el antiguo playOnPhone. */
+    fun effectiveBus(s: Settings = settings.settings.value, spks: List<SpeakerRecord> = speakers.speakers.value): OutputBus =
+        s.outputBus ?: if (s.playOnPhone || spks.isEmpty()) OutputBus.PHONE else OutputBus.WIFI
+
+    private fun shouldMonitorWifi(): Boolean =
+        foreground && (effectiveBus() == OutputBus.WIFI || diagnosticsOpen)
+
+    fun setDiagnosticsOpen(open: Boolean) {
+        if (diagnosticsOpen != open) {
+            diagnosticsOpen = open
+            syncWifiMonitoring()
+        }
+    }
+
+    fun syncWifiMonitoring() {
+        val activeId = activeSpeakerRecord()?.id
+        val want = shouldMonitorWifi()
+        controllers.forEach { (id, pair) ->
+            val (c, sock) = pair
+            if (want && id == activeId) start(c, sock)
+            else { c.stopMonitoring(); sock.close(); c.onSocket(false) }
+        }
+        if (!want) reconnectJob?.cancel()
+    }
 
     fun controllerFor(s: SpeakerRecord): SpeakerController {
         val existing = controllers[s.id]
@@ -106,7 +148,7 @@ class AppContainer(app: Application) {
             onOpen = { scope.launch { controller.onSocket(true) } },
         )
         controllers[s.id] = controller to socket
-        if (foreground) start(controller, socket)
+        if (shouldMonitorWifi() && activeSpeakerRecord()?.id == s.id) start(controller, socket)
         return controller
     }
 
@@ -115,18 +157,20 @@ class AppContainer(app: Application) {
         sock.open()
     }
 
-    /** Solo se vigila el altavoz con la app visible: en segundo plano no queda nada abierto. */
+    /** Solo se vigila el altavoz Wi-Fi cuando la app está visible y la salida activa es WI-FI (o Diagnóstico abierto). */
     fun setForeground(value: Boolean) {
         foreground = value
-        controllers.values.forEach { (c, sock) -> if (value) start(c, sock) else { c.stopMonitoring(); sock.close(); c.onSocket(false) } }
-        if (!value) reconnectJob?.cancel()
+        syncWifiMonitoring()
     }
 
     private fun scheduleReconnect() {
-        if (!foreground || reconnectJob?.isActive == true) return
+        if (!shouldMonitorWifi() || reconnectJob?.isActive == true) return
         reconnectJob = scope.launch {
             delay(10_000)
-            if (foreground) controllers.values.forEach { (_, sock) -> sock.open() }
+            if (shouldMonitorWifi()) {
+                val activeId = activeSpeakerRecord()?.id
+                controllers[activeId]?.second?.open()
+            }
         }
     }
 
@@ -134,10 +178,12 @@ class AppContainer(app: Application) {
     init {
         @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
         scope.launch {
-            combine(settings.settings, speakers.speakers) { _, _ -> activeSpeakerRecord() }
+            combine(settings.settings, speakers.speakers) { s, spks ->
+                effectiveBus(s, spks) to activeSpeakerRecord()
+            }
                 .distinctUntilChanged()
-                .flatMapLatest { rec ->
-                    if (rec == null) flowOf<Pair<SpeakerController?, io.github.soundtouchradio.player.SpeakerState?>>(null to null)
+                .flatMapLatest { (bus, rec) ->
+                    if (bus != OutputBus.WIFI || rec == null) flowOf<Pair<SpeakerController?, io.github.soundtouchradio.player.SpeakerState?>>(null to null)
                     else controllerFor(rec).let { c -> c.state.map<io.github.soundtouchradio.player.SpeakerState, Pair<SpeakerController?, io.github.soundtouchradio.player.SpeakerState?>> { c to it } }
                 }
                 .collect { (c, st) -> media.update(c, activeSpeakerRecord()?.name, st) }

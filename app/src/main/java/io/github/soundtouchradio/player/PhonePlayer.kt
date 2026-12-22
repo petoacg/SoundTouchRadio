@@ -21,6 +21,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionToken
 import io.github.soundtouchradio.App
+import io.github.soundtouchradio.data.OutputBus
+import io.github.soundtouchradio.discovery.BluetoothAudio
 import io.github.soundtouchradio.playlist.ResolveException
 import io.github.soundtouchradio.playlist.StreamProbe
 import io.github.soundtouchradio.ui.Txt
@@ -45,6 +47,7 @@ class PhonePlayer(
     private val scope: CoroutineScope,
     /** Ajuste de sonido guardado para una salida (1.10.2). */
     private val eqFor: (output: String) -> EqSetting = { EqSetting() },
+    private val isForeground: () -> Boolean = { true },
 ) {
     /** Bandas que ofrece el ecualizador del móvil: centros en Hz y rango en mB. null si el móvil no lo ofrece. */
     data class EqBands(val centersHz: List<Int>, val minMb: Int, val maxMb: Int)
@@ -61,8 +64,14 @@ class PhonePlayer(
     private var playJob: Job? = null
     private var sleepJob: Job? = null
     private var controller: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+    private var bus: OutputBus = OutputBus.PHONE
+    private var preferredBtAddress: String? = null
+    private var preferredBtName: String? = null
+    private var preferredDevice: AudioDeviceInfo? = null
+    private var playerInitialized = false
 
     val player: ExoPlayer by lazy {
+        playerInitialized = true
         // Sigue redirecciones de http a https (por defecto Media3 no lo hace): emisoras como Radio alHara (1.10.1).
         val http = androidx.media3.datasource.DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
@@ -72,6 +81,7 @@ class PhonePlayer(
             .build().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             setHandleAudioBecomingNoisy(true)          // se desconectan los Edifier o los auriculares → pausa
+            runCatching { setPreferredAudioDevice(preferredDevice) }
             addListener(object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) { sync(); attachEq() }
                 override fun onPlayerError(error: PlaybackException) {
@@ -90,12 +100,19 @@ class PhonePlayer(
         // También en reposo (1.13.0): el móvil siempre tiene un volumen, y el panel lo muestra aunque no haya emisora.
         refreshVolume()
         // Volumen multimedia del móvil (0–100 para el panel) y datos móviles, cada segundo mientras haya algo cargado.
-        scope.launch { while (true) { if (_state.value.stationId != null) refreshVolume(); delay(1_000) } }
+        scope.launch { while (true) { if (isForeground() || _state.value.stationId != null) refreshVolume(); delay(1_000) } }
+    }
+
+    fun setBus(newBus: OutputBus, btAddress: String? = preferredBtAddress, btName: String? = preferredBtName) {
+        if (newBus == OutputBus.WIFI) return
+        bus = newBus; preferredBtAddress = btAddress; preferredBtName = btName
+        refreshOutput()
     }
 
     fun play(req: PlayRequest) {
         playJob?.cancel()
         playJob = scope.launch {
+            refreshOutput()
             _state.update { it.copy(stationId = req.stationId, stationName = req.name, phase = Phase.Resolving(req.name), resolved = null) }
             // Listas .pls/.m3u y redirecciones se resuelven como para el altavoz; el móvil sí abre https y HLS.
             val resolved = try { probe.resolve(req.url) } catch (e: ResolveException) {
@@ -106,8 +123,10 @@ class PhonePlayer(
             // El móvil abre https sin problema: se usa directamente la dirección final que encontró la comprobación.
             val url = resolved.probe?.takeIf { it.reachable }?.finalUrl ?: resolved.streamUrl
             _state.update { it.copy(phoneUrl = url) }
+            val artist = if (bus == OutputBus.BLUETOOTH) (_state.value.btDeviceName ?: Txt.s(io.github.soundtouchradio.R.string.ui_bus_bt)) else (_state.value.phoneOutput ?: Txt.s(io.github.soundtouchradio.R.string.ui_este_movil))
+            runCatching { player.setPreferredAudioDevice(preferredDevice) }
             player.setMediaItem(MediaItem.Builder().setUri(url)
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(req.name).setArtist(Txt.s(io.github.soundtouchradio.R.string.ui_este_movil))
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(req.name).setArtist(artist)
                     // Carátula del frontal (1.16.0) para el reproductor de la persiana y la pantalla de bloqueo.
                     .setArtworkData(java.io.ByteArrayOutputStream().also { out ->
                         PanelArt.render(app, onAir = true, volume = _state.value.volume).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
@@ -119,10 +138,10 @@ class PhonePlayer(
         }
     }
 
-    fun pause() { player.pause() }
-    fun resume() { if (player.playbackState == Player.STATE_IDLE) player.prepare(); player.play() }
+    fun pause() { if (playerInitialized) player.pause() }
+    fun resume() { if (!playerInitialized) return; runCatching { player.setPreferredAudioDevice(preferredDevice) }; if (player.playbackState == Player.STATE_IDLE) player.prepare(); player.play() }
     fun stop() {
-        playJob?.cancel(); player.stop(); player.clearMediaItems()
+        playJob?.cancel(); if (playerInitialized) { player.stop(); player.clearMediaItems() }
         _state.update { it.copy(phase = Phase.Stopped) }
         cancelSleep(null)
     }
@@ -148,12 +167,12 @@ class PhonePlayer(
         sleepJob = scope.launch {
             delay((s.endsAtMillis - System.currentTimeMillis() - 60_000).coerceAtLeast(0))
             _sleep.update { it?.copy(finishing = true) }
-            if (fade) for (i in 30 downTo 0) { player.volume = i / 30f; delay(2_000) } else delay(60_000)
-            player.pause(); player.volume = 1f
+            if (fade && playerInitialized) for (i in 30 downTo 0) { player.volume = i / 30f; delay(2_000) } else delay(60_000)
+            if (playerInitialized) { player.pause(); player.volume = 1f }
             _sleep.value = null
         }
     }
-    fun cancelSleep(@Suppress("UNUSED_PARAMETER") message: String?) { sleepJob?.cancel(); player.volume = 1f; _sleep.value = null }
+    fun cancelSleep(@Suppress("UNUSED_PARAMETER") message: String?) { sleepJob?.cancel(); if (playerInitialized) player.volume = 1f; _sleep.value = null }
 
     /** Motivo del fallo en palabras, con el código técnico entre paréntesis para «Copiar informe» (1.10.1). */
     private fun reason(e: PlaybackException): String {
@@ -186,7 +205,7 @@ class PhonePlayer(
         }
     }
 
-    private fun refreshVolume() {
+    fun refreshVolume() {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         val cm = app.getSystemService(ConnectivityManager::class.java)
@@ -194,17 +213,23 @@ class PhonePlayer(
         _state.update { it.copy(volume = Math.round(cur * 100f / max), muted = audio.isStreamMute(AudioManager.STREAM_MUSIC), volumePending = false, phoneOnCellular = cell) }
     }
 
-    /** Nombre de la salida activa: «Edifier R1855DB», «Auriculares» o «Altavoz del teléfono». */
-    private fun refreshOutput() {
+    /** Actualiza las salidas disponibles y dirige ExoPlayer al dispositivo del bus elegido (MÓVIL o BT). */
+    fun refreshOutput() {
         val outs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        val bt = outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == 26 /* BLE_HEADSET */ || it.type == 27 /* BLE_SPEAKER */ }
-        val wired = outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
-        val name = when {
-            bt != null -> bt.productName?.toString()?.takeIf { it.isNotBlank() } ?: Txt.s(io.github.soundtouchradio.R.string.ui_salida_bluetooth)
-            wired != null -> Txt.s(io.github.soundtouchradio.R.string.ui_salida_auriculares)
-            else -> Txt.s(io.github.soundtouchradio.R.string.ui_salida_altavoz_movil)
-        }
-        _state.update { it.copy(phoneOutput = EqPlan.prettyName(name), phoneOutputKey = name) }
+        val btDevices = outs.filter { BluetoothAudio.isBtAudioOutputType(it.type) }
+        val chosenBt = btDevices.firstOrNull { preferredBtAddress != null && BluetoothAudio.deviceAddress(it).equals(preferredBtAddress, ignoreCase = true) }
+            ?: btDevices.firstOrNull { preferredBtName != null && it.productName?.toString().equals(preferredBtName, ignoreCase = true) }
+            ?: btDevices.firstOrNull()
+        val wired = outs.firstOrNull { BluetoothAudio.isWiredOutputType(it.type) }
+        val builtin = outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        val btName = chosenBt?.let { it.productName?.toString()?.takeIf { n -> n.isNotBlank() } ?: Txt.s(io.github.soundtouchradio.R.string.ui_salida_bluetooth) }
+        val phoneName = if (wired != null) Txt.s(io.github.soundtouchradio.R.string.ui_salida_auriculares) else Txt.s(io.github.soundtouchradio.R.string.ui_salida_altavoz_movil)
+        val targetDevice = if (bus == OutputBus.BLUETOOTH) chosenBt else (wired ?: builtin)
+        val outName = if (bus == OutputBus.BLUETOOTH) btName?.let(EqPlan::prettyName) else EqPlan.prettyName(phoneName)
+        val outKey = if (bus == OutputBus.BLUETOOTH) btName else phoneName
+        preferredDevice = targetDevice
+        if (playerInitialized) runCatching { player.setPreferredAudioDevice(targetDevice) }
+        _state.update { it.copy(phoneOutput = outName, phoneOutputKey = outKey, btConnected = chosenBt != null, btDeviceName = btName?.let(EqPlan::prettyName)) }
         applyEq()
     }
 
@@ -212,6 +237,7 @@ class PhonePlayer(
 
     /** Engancha el ecualizador de Android a la sesión de audio del reproductor (cuando ya existe). */
     private fun attachEq() {
+        if (!playerInitialized) return
         val session = player.audioSessionId
         if (session == C.AUDIO_SESSION_ID_UNSET || session == eqSession) return
         runCatching { eq?.release() }

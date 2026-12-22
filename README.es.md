@@ -12,7 +12,7 @@ App Android libre (licencia MIT) para escuchar radio en un **Bose SoundTouch** p
 
 ## Qué hace
 - **Radio en el SoundTouch:** el altavoz descarga la emisora él solo; puedes cerrar la app y sigue sonando. La app solo da por buena una emisora cuando el altavoz confirma que suena.
-- **10 presets** propios, emisoras precargadas (Onda Cero, RNE, RNE Radio 5, Cadena SER, COPE, esRadio) y **buscador** en el directorio abierto [radio-browser.info](https://www.radio-browser.info).
+- **10 presets** propios, emisoras precargadas (Onda Cero, RNE, RNE Clásica, RNE Radio 3, RNE Radio 5, Cadena SER, COPE, esRadio) y **buscador** en el directorio abierto [radio-browser.info](https://www.radio-browser.info).
 - **Emisoras https:** el SoundTouch no acepta direcciones https, pero sigue redirecciones; la app usa la versión http o un **puente de redirección** en el móvil (el audio no pasa por el móvil).
 - **Este móvil:** la radio en el teléfono, por su altavoz, auriculares o Bluetooth, con **ecualizador** por salida. También con datos móviles.
 - **Despertador** semanal y de «una vez», **temporizador** de apagado, **volumen fino** para la noche y controles en la pantalla de bloqueo.
@@ -30,7 +30,7 @@ Con un **SoundTouch 10 (firmware 27.0.6)** y un **Pixel 10 (Android 17)**, sin c
 - Emisoras https mediante redirección; siguen sonando con la app cerrada a la fuerza.
 - «Este móvil» con Bluetooth y con datos móviles.
 
-El resto, con su estado, está en **[COMPROBACIONES.md](COMPROBACIONES.md)**. Diseño: [DESIGN.md](DESIGN.md). Producto y reglas: [PRODUCT.md](PRODUCT.md).
+El resto, con su estado, está en **[COMPROBACIONES.md](COMPROBACIONES.md)**. Criterios del instrumento: [CRITERIOS.md](CRITERIOS.md). Diseño: [DESIGN.md](DESIGN.md). Producto y reglas: [PRODUCT.md](PRODUCT.md).
 
 ## Modelos compatibles
 
@@ -48,18 +48,20 @@ La app usa la API local de Bose (puerto 8090) y el reproductor UPnP de los Sound
 
 **Si la usas con otro modelo,** cuenta cómo te va (modelo, firmware y qué funcionó). Las pruebas de `COMPROBACIONES.md` sirven de guía. Para compartir lo que respondió el altavoz, usa Diagnóstico → «Copiar informe», que oculta la MAC y la IP completas. Evita capturas de la ficha del altavoz.
 
-## Emisoras precargadas (presets 1–6)
+## Emisoras precargadas (presets 1–8)
 
 Todas son URLs **http** directas (sin HLS), elegidas en noviembre de 2026 a partir de radio-browser.info y comprobadas contra sus propios servidores, siempre que el entorno de desarrollo lo permitió.
 
 | # | Emisora | URL | Evidencia |
 |---|---|---|---|
 | 1 | Onda Cero | `http://playerservices.streamtheworld.com/api/livestream-redirect/OCAAC.aac` | Montura `OCAAC` de Triton: redirección 302 comprobada. La señal oficial de Atresmedia es solo HLS por https, que el altavoz probablemente no admite. |
-| 2 | RNE | `http://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high` | El dispatcher responde (302 a MP3 128k). **Riesgo:** redirige a https con token. |
-| 3 | RNE Radio 5 | `http://dispatcher.rndfnk.com/crtve/rne5/main/mp3/high` | Igual que RNE. |
-| 4 | Cadena SER | `http://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3` | 302 comprobado; radio-browser la verifica en http (MP3 128k). |
-| 5 | COPE | `http://flucast12-h-cloud.flumotion.com/cope/net1.mp3` | `audio/mpeg`, 96 kbps comprobado; radio-browser OK en http. |
-| 6 | esRadio | `http://livestreaming.esradio.fm/stream64.mp3` | radio-browser OK en http (MP3 56k). |
+| 2 | RNE | `http://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high` | El dispatcher responde (302 a MP3 128k). |
+| 3 | RNE Clásica | `http://dispatcher.rndfnk.com/crtve/rnerc/main/mp3/high` | Dispatcher oficial de RTVE (302 a MP3 128k). |
+| 4 | RNE Radio 3 | `http://dispatcher.rndfnk.com/crtve/rner3/main/mp3/high` | Dispatcher oficial de RTVE (302 a MP3 128k). |
+| 5 | RNE Radio 5 | `http://dispatcher.rndfnk.com/crtve/rne5/main/mp3/high` | Dispatcher oficial de RTVE (302 a MP3 128k). |
+| 6 | Cadena SER | `http://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3` | 302 comprobado; radio-browser la verifica en http (MP3 128k). |
+| 7 | COPE | `http://flucast12-h-cloud.flumotion.com/cope/net1.mp3` | `audio/mpeg`, 96 kbps comprobado; radio-browser OK en http. |
+| 8 | esRadio | `http://livestreaming.esradio.fm/stream64.mp3` | radio-browser OK en http (MP3 56k). |
 
 El móvil sigue las redirecciones y envía al altavoz la URL final si sigue siendo http. Las emisoras cambian de URL con el tiempo: si una deja de sonar, edítala o pruébala en el banco de pruebas.
 

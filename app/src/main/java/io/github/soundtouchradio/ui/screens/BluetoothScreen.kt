@@ -1,0 +1,384 @@
+package io.github.soundtouchradio.ui.screens
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.soundtouchradio.R
+import io.github.soundtouchradio.discovery.BluetoothAudio
+import io.github.soundtouchradio.discovery.BtDeviceItem
+import io.github.soundtouchradio.ui.AppViewModel
+import io.github.soundtouchradio.ui.Txt
+import io.github.soundtouchradio.ui.components.Button
+import io.github.soundtouchradio.ui.components.OutlinedButton
+import io.github.soundtouchradio.ui.components.PanelKey
+import io.github.soundtouchradio.ui.components.Pilot
+import io.github.soundtouchradio.ui.components.PilotLight
+import io.github.soundtouchradio.ui.components.SectionTitle
+import io.github.soundtouchradio.ui.components.readoutJoin
+import io.github.soundtouchradio.ui.theme.Tabular
+
+/**
+ * Asistente de salida Bluetooth (1.21.0): muestra altavoces y auriculares emparejados con piloto vivo
+ * (verde si está conectado por audio, apagado si no), busca cercanos y permite emparejar desde la app.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BluetoothScreen(
+    vm: AppViewModel,
+    snackbar: SnackbarHostState,
+    onBack: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val cs = MaterialTheme.colorScheme
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val settings by vm.settings.collectAsStateWithLifecycle()
+
+    var hasConnect by remember { mutableStateOf(BluetoothAudio.hasConnectPermission(ctx)) }
+    var hasScan by remember { mutableStateOf(BluetoothAudio.hasScanPermission(ctx)) }
+    var btEnabled by remember { mutableStateOf(BluetoothAudio.isEnabled(ctx)) }
+    var scanning by remember { mutableStateOf(false) }
+    var scannedOnce by remember { mutableStateOf(false) }
+    var paired by remember { mutableStateOf(BluetoothAudio.pairedDevices(ctx)) }
+    val nearby = remember { mutableStateListOf<BtDeviceItem>() }
+
+    fun refreshAll() {
+        hasConnect = BluetoothAudio.hasConnectPermission(ctx)
+        hasScan = BluetoothAudio.hasScanPermission(ctx)
+        btEnabled = BluetoothAudio.isEnabled(ctx)
+        paired = BluetoothAudio.pairedDevices(ctx)
+        vm.refreshBluetoothOutput()
+    }
+
+    fun startScan() {
+        if (!BluetoothAudio.hasScanPermission(ctx) || !BluetoothAudio.isEnabled(ctx)) return
+        nearby.clear()
+        scannedOnce = true
+        scanning = BluetoothAudio.startDiscovery(ctx)
+        if (!scanning) vm.notify(Txt.s(R.string.ui_bt_no_se_pudo_buscar))
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        refreshAll()
+        if (BluetoothAudio.hasScanPermission(ctx) && BluetoothAudio.isEnabled(ctx)) startScan()
+    }
+
+    // Al volver de los ajustes Bluetooth del sistema, refrescar pilotos al instante.
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshAll()
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+
+    // Receptor de descubrimiento y emparejamiento (se desmonta al salir de esta pantalla).
+    DisposableEffect(ctx) {
+        val filter = IntentFilter().apply {
+            addAction(BluetoothDevice.ACTION_FOUND)
+            addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
+            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+        }
+        val receiver = object : BroadcastReceiver() {
+            @SuppressLint("MissingPermission")
+            override fun onReceive(context: Context, intent: Intent) {
+                when (intent.action) {
+                    BluetoothDevice.ACTION_FOUND -> {
+                        val dev = if (Build.VERSION.SDK_INT >= 33) {
+                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                        } ?: return
+                        if (!BluetoothAudio.hasConnectPermission(context)) return
+                        val name = runCatching { dev.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
+                        val addr = dev.address ?: return
+                        if (paired.any { it.address.equals(addr, ignoreCase = true) }) return
+                        if (nearby.any { it.address.equals(addr, ignoreCase = true) }) return
+                        val major = runCatching { dev.bluetoothClass?.majorDeviceClass }.getOrNull()
+                        val isAudio = major == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO ||
+                            major == android.bluetooth.BluetoothClass.Device.Major.UNCATEGORIZED
+                        nearby.add(BtDeviceItem(name = name, address = addr, bonded = false, connected = false, isAudio = isAudio))
+                    }
+                    BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
+                        scanning = false
+                    }
+                    BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                        val state = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)
+                        if (state == BluetoothDevice.BOND_BONDED) {
+                            vm.notify(Txt.s(R.string.ui_bt_emparejado))
+                            nearby.clear()
+                        }
+                        refreshAll()
+                    }
+                    BluetoothAdapter.ACTION_STATE_CHANGED -> refreshAll()
+                }
+            }
+        }
+        ContextCompat.registerReceiver(ctx, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        onDispose {
+            BluetoothAudio.stopDiscovery(ctx)
+            runCatching { ctx.unregisterReceiver(receiver) }
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(Txt.s(R.string.ui_bluetooth)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Txt.s(R.string.ui_volver))
+                    }
+                },
+                actions = {
+                    if (hasConnect && hasScan && btEnabled) {
+                        PanelKey(
+                            Txt.s(R.string.ui_tecla_scan),
+                            onClick = { if (scanning) { BluetoothAudio.stopDiscovery(ctx); scanning = false } else startScan() },
+                            active = scanning,
+                            activeColor = cs.primary,
+                            description = Txt.s(R.string.ui_bt_buscar_cercanos),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    PanelKey(
+                        Txt.s(R.string.ui_tecla_bt_ajustes),
+                        onClick = { BluetoothAudio.openSystemSettings(ctx) },
+                        description = Txt.s(R.string.ui_bt_abrir_ajustes),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                Txt.s(R.string.ui_bt_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+
+            // Bluetooth apagado en el teléfono
+            if (!btEnabled) {
+                Surface(
+                    color = cs.surfaceContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(Txt.s(R.string.ui_bt_apagado_titulo), style = MaterialTheme.typography.titleSmall)
+                        Text(Txt.s(R.string.ui_bt_apagado_detalle), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                        Button(onClick = { BluetoothAudio.openSystemSettings(ctx) }) {
+                            Text(Txt.s(R.string.ui_bt_abrir_ajustes).uppercase())
+                        }
+                    }
+                }
+            }
+
+            // Permiso en tiempo de ejecución (solo pedido aquí, nunca al abrir la app)
+            if (!hasConnect || !hasScan) {
+                Surface(
+                    color = cs.surfaceContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(Txt.s(R.string.ui_bt_permiso_titulo), style = MaterialTheme.typography.titleSmall)
+                        Text(Txt.s(R.string.ui_bt_permiso_detalle), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { permLauncher.launch(BluetoothAudio.requiredPermissions()) }) {
+                                Text(Txt.s(R.string.ui_bt_conceder_permiso).uppercase())
+                            }
+                            OutlinedButton(onClick = { BluetoothAudio.openSystemSettings(ctx) }) {
+                                Text(Txt.s(R.string.ui_bt_ajustes_corto).uppercase())
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 1. Dispositivos emparejados
+            SectionTitle(Txt.s(R.string.ui_bt_emparejados), Modifier.semantics { heading() })
+            if (paired.isEmpty()) {
+                Text(
+                    Txt.s(R.string.ui_bt_ninguno_emparejado),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            } else {
+                paired.forEach { dev ->
+                    val isPreferred = settings.preferredBtAddress?.equals(dev.address, ignoreCase = true) == true ||
+                        settings.preferredBtName?.equals(dev.name, ignoreCase = true) == true
+                    val sub = buildList {
+                        add(if (dev.connected) Txt.s(R.string.ui_conectado) else Txt.s(R.string.ui_bt_desconectado))
+                        if (!dev.address.startsWith("connected-")) add(dev.address)
+                    }
+                    ListItem(
+                        modifier = Modifier.clickable {
+                            if (dev.connected) {
+                                vm.selectBluetoothDevice(dev.address, dev.name)
+                                onBack()
+                            } else {
+                                BluetoothAudio.openSystemSettings(ctx)
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = cs.surface),
+                        leadingContent = {
+                            PilotLight(
+                                when {
+                                    dev.connected -> Pilot.ON
+                                    dev.bonding -> Pilot.BUSY
+                                    else -> Pilot.OFF
+                                }
+                            )
+                        },
+                        headlineContent = { Text(dev.name) },
+                        supportingContent = {
+                            Text(
+                                readoutJoin(sub),
+                                style = MaterialTheme.typography.bodySmall.merge(Tabular),
+                                color = if (dev.connected) cs.primary else cs.onSurfaceVariant,
+                            )
+                        },
+                        trailingContent = {
+                            if (dev.connected) {
+                                if (isPreferred) {
+                                    PanelKey(
+                                        Txt.s(R.string.ui_bt_activo),
+                                        onClick = { vm.selectBluetoothDevice(dev.address, dev.name); onBack() },
+                                        active = true,
+                                        activeColor = cs.primary,
+                                    )
+                                } else {
+                                    OutlinedButton(onClick = { vm.selectBluetoothDevice(dev.address, dev.name); onBack() }) {
+                                        Text(Txt.s(R.string.ui_bt_usar).uppercase())
+                                    }
+                                }
+                            } else {
+                                OutlinedButton(onClick = { BluetoothAudio.openSystemSettings(ctx) }) {
+                                    Text(Txt.s(R.string.ui_bt_conectar).uppercase())
+                                }
+                            }
+                        },
+                    )
+                }
+                Text(
+                    Txt.s(R.string.ui_bt_nota_reconexion),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
+
+            // 2. Dispositivos cercanos (emparejar desde la app)
+            if (hasConnect && hasScan && btEnabled) {
+                SectionTitle(Txt.s(R.string.ui_bt_cercanos), Modifier.semantics { heading() })
+                if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
+                val sortedNearby = nearby.sortedWith(compareByDescending<BtDeviceItem> { it.isAudio }.thenBy { it.name.lowercase() })
+                if (sortedNearby.isEmpty() && !scanning) {
+                    Text(
+                        if (scannedOnce) Txt.s(R.string.ui_bt_sin_cercanos) else Txt.s(R.string.ui_bt_pulsa_scan),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = cs.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { startScan() }, modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text(Txt.s(R.string.ui_bt_buscar_cercanos).uppercase())
+                    }
+                } else {
+                    sortedNearby.forEach { dev ->
+                        ListItem(
+                            modifier = Modifier.clickable {
+                                if (BluetoothAudio.pair(ctx, dev.address)) {
+                                    vm.notify(Txt.s(R.string.ui_bt_emparejando, dev.name))
+                                } else {
+                                    BluetoothAudio.openSystemSettings(ctx)
+                                }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = cs.surface),
+                            leadingContent = { PilotLight(Pilot.OFF) },
+                            headlineContent = { Text(dev.name) },
+                            supportingContent = { Text(dev.address, style = MaterialTheme.typography.bodySmall.merge(Tabular)) },
+                            trailingContent = {
+                                OutlinedButton(onClick = {
+                                    if (BluetoothAudio.pair(ctx, dev.address)) {
+                                        vm.notify(Txt.s(R.string.ui_bt_emparejando, dev.name))
+                                    } else {
+                                        BluetoothAudio.openSystemSettings(ctx)
+                                    }
+                                }) {
+                                    Text(Txt.s(R.string.ui_bt_emparejar).uppercase())
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

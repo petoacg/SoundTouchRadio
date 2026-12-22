@@ -1,6 +1,33 @@
 package io.github.soundtouchradio.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import io.github.soundtouchradio.R
+import io.github.soundtouchradio.data.OutputBus
+import io.github.soundtouchradio.ui.Txt
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,15 +108,147 @@ fun Annunciator(label: String, lit: Boolean, color: Color, modifier: Modifier = 
  * puntos. Con «Quitar animaciones», se corta con puntos suspensivos. Mantiene siempre la misma altura.
  */
 @Composable
-fun ReadoutLine(text: androidx.compose.ui.text.AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
-    val reduce = rememberReduceMotion()
+fun ReadoutLine(text: androidx.compose.ui.text.AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, animate: Boolean = true) {
+    val still = rememberReduceMotion() || !animate
     Text(
         text, style = style, color = color, maxLines = 1, softWrap = false,
-        overflow = if (reduce) TextOverflow.Ellipsis else TextOverflow.Clip,
-        modifier = if (reduce) modifier else modifier.basicMarquee(
+        overflow = if (still) TextOverflow.Ellipsis else TextOverflow.Clip,
+        modifier = if (still) modifier else modifier.basicMarquee(
             iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 4_000, velocity = 22.dp,
         ),
     )
+}
+
+/** Símbolo fijo ▶❚❚ (1.21.0): ambos signos conviven siempre en el mismo mando. */
+@Composable
+fun PlayPauseGlyph(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(width = 22.dp, height = 16.dp)) {
+        val tri = Path().apply {
+            moveTo(1.dp.toPx(), 2.dp.toPx()); lineTo(1.dp.toPx(), 14.dp.toPx()); lineTo(10.5.dp.toPx(), 8.dp.toPx()); close()
+        }
+        drawPath(tri, color = color)
+        val barW = 2.6.dp.toPx(); val barH = 11.dp.toPx(); val top = 2.5.dp.toPx()
+        drawRect(color, Offset(13.dp.toPx(), top), Size(barW, barH))
+        drawRect(color, Offset(17.6.dp.toPx(), top), Size(barW, barH))
+    }
+}
+
+/**
+ * Conmutador deslizante analógico de 3 posiciones (1.21.0): MÓVIL · BT · WI-FI.
+ * Misma física que el fader: se mueve arrastrando el tirador entre los tres topes mecánicos con clic háptico.
+ */
+@Composable
+fun OutputSlideSwitch(
+    selected: OutputBus,
+    poweredOn: Boolean,
+    playing: Boolean,
+    btConnected: Boolean,
+    wifiLinked: Boolean,
+    onSelect: (OutputBus) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    val standby = standbyColor()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val buses = listOf(OutputBus.PHONE, OutputBus.BLUETOOTH, OutputBus.WIFI)
+    val labels = listOf(Txt.s(R.string.ui_bus_movil), Txt.s(R.string.ui_bus_bt), Txt.s(R.string.ui_bus_wifi))
+    val selectedIdx = buses.indexOf(selected).coerceIn(0, 2)
+    val latestIdx by rememberUpdatedState(selectedIdx)
+    val latestSelect by rememberUpdatedState(onSelect)
+    var dragging by remember { mutableStateOf(false) }
+    var dragPos by remember { mutableFloatStateOf(selectedIdx / 2f) }
+    val anim = remember { Animatable(selectedIdx / 2f) }
+    LaunchedEffect(selectedIdx, dragging) { if (!dragging) anim.animateTo(selectedIdx / 2f, tween(150, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(dragging) { if (dragging) snapshotFlow { dragPos }.collect { anim.snapTo(it) } }
+    val pos = anim.value
+    val visualIdx = (pos * 2f).roundToInt().coerceIn(0, 2)
+    val grabSlopPx = with(density) { 48.dp.toPx() }
+    val railPadDp = 28.dp
+
+    fun pilotColorFor(idx: Int): Color {
+        if (!poweredOn || idx != visualIdx) return cs.outlineVariant.copy(alpha = 0.45f)
+        return when (buses[idx]) {
+            OutputBus.PHONE -> if (playing) cs.primary else standby
+            OutputBus.BLUETOOTH -> when { playing -> cs.primary; !btConnected -> cs.tertiary; else -> standby }
+            OutputBus.WIFI -> when { playing -> cs.primary; !wifiLinked -> cs.tertiary; else -> standby }
+        }
+    }
+
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics(mergeDescendants = true) {
+            contentDescription = Txt.s(R.string.ui_selector_salida)
+            stateDescription = labels[selectedIdx]
+            customActions = buses.mapIndexed { i, b -> CustomAccessibilityAction(Txt.s(R.string.ui_cambiar_a_salida, labels[i])) { onSelect(b); true } }
+        },
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            buses.forEachIndexed { idx, _ ->
+                val isCurrent = idx == visualIdx
+                val lit = poweredOn && isCurrent
+                val pColor = pilotColorFor(idx)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(6.dp).clip(RoundedCornerShape(1.dp)).background(pColor))
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        labels[idx],
+                        style = MaterialTheme.typography.labelSmall.merge(Readout).copy(letterSpacing = TextUnit(0.10f, TextUnitType.Em)),
+                        color = when { lit -> pColor; isCurrent -> cs.onSurface.copy(alpha = if (poweredOn) 1f else 0.72f); else -> cs.onSurfaceVariant.copy(alpha = if (poweredOn) 0.78f else 0.52f) },
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        val capBody = if (poweredOn) cs.onSurface else cs.onSurface.copy(alpha = 0.65f)
+        val capIndex = when { !poweredOn -> cs.surfaceContainerLowest; playing -> cs.primary; else -> standby }
+        Canvas(
+            Modifier.fillMaxWidth().height(34.dp).pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val pad = railPadDp.toPx()
+                    val travel = (size.width - 2f * pad).coerceAtLeast(1f)
+                    val startFrac = latestIdx / 2f
+                    if (abs(down.position.x - (pad + startFrac * travel)) > grabSlopPx) return@awaitEachGesture
+                    down.consume()
+                    dragPos = startFrac; dragging = true
+                    var lastDetent = latestIdx
+                    try {
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!ch.pressed) break
+                            ch.consume()
+                            val nextFrac = ((ch.position.x - pad) / travel).coerceIn(0f, 1f)
+                            dragPos = nextFrac
+                            val detent = (nextFrac * 2f).roundToInt().coerceIn(0, 2)
+                            if (detent != lastDetent) { lastDetent = detent; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                        }
+                        val finalDetent = (dragPos * 2f).roundToInt().coerceIn(0, 2)
+                        if (finalDetent != latestIdx) latestSelect(buses[finalDetent])
+                    } finally { dragging = false }
+                }
+            }
+        ) {
+            val cy = size.height / 2f
+            val pad = railPadDp.toPx()
+            val travel = (size.width - 2f * pad).coerceAtLeast(1f)
+            val grooveH = 14.dp.toPx()
+            val grooveR = CornerRadius(3.dp.toPx())
+            drawRoundRect(cs.surfaceContainerLowest, Offset(0f, cy - grooveH / 2f), Size(size.width, grooveH), grooveR)
+            drawRoundRect(cs.outlineVariant, Offset(0f, cy - grooveH / 2f), Size(size.width, grooveH), grooveR, style = Stroke(1.dp.toPx()))
+            for (d in 0..2) {
+                val dx = pad + (d / 2f) * travel
+                val alpha = if (d == visualIdx) 0.9f else 0.45f
+                drawLine(cs.outline.copy(alpha = alpha), Offset(dx, cy - grooveH / 2f - 4.dp.toPx()), Offset(dx, cy - grooveH / 2f - 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+                drawLine(cs.outline.copy(alpha = alpha), Offset(dx, cy + grooveH / 2f + 1.dp.toPx()), Offset(dx, cy + grooveH / 2f + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
+            }
+            val capW = 46.dp.toPx()
+            val capH = (if (dragging) 20.dp else 18.dp).toPx()
+            val cx = pad + pos * travel
+            drawRoundRect(capBody, Offset(cx - capW / 2f, cy - capH / 2f), Size(capW, capH), CornerRadius(2.dp.toPx()))
+            drawLine(capIndex, Offset(cx, cy - capH / 2f + 3.dp.toPx()), Offset(cx, cy + capH / 2f - 3.dp.toPx()), strokeWidth = 2.dp.toPx())
+        }
+    }
 }
 
 /** Une datos de lectura con « · » en la letra normal: en mono, el punto con espacios ocuparía tres caracteres anchos. */
@@ -201,10 +360,10 @@ fun PanelKey(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(5.dp).background(if (active) activeColor else cs.outlineVariant.copy(alpha = 0.45f)))
+            Box(Modifier.size(5.dp).background(if (active && enabled) activeColor else cs.outlineVariant.copy(alpha = 0.45f)))
             Spacer(Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.labelMedium.merge(Readout).copy(letterSpacing = TextUnit(0.08f, TextUnitType.Em)),
-                color = if (active) activeColor else ink, maxLines = 1)
+                color = if (active && enabled) activeColor else ink, maxLines = 1)
         }
     }
 }

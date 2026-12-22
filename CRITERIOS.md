@@ -1,0 +1,100 @@
+# Criterios estéticos y funcionales
+
+Este documento fija la identidad, el criterio estético y las reglas de funcionamiento de **SoundTouch Radio**. Existe para que cualquier persona que toque este proyecto en el futuro entienda **qué quiere ser esta aplicación, qué evita expresamente y por qué ya tiene el aspecto que tiene**.
+
+---
+
+## 1. Qué es este objeto (y qué no es)
+
+SoundTouch Radio **no es una aplicación genérica de streaming**. Es la reinterpretación contemporánea de un **instrumento radiofónico**: una síntesis de receptor de radioaficionado, sintonizador de alta fidelidad, mesa de mezclas y equipo de estudio de grabación de los años 70, 80 y 90, filtrada por la contención formal del diseño industrial alemán (Braun / Dieter Rams).
+
+Se construye como **homenaje, nunca como caricatura**:
+
+- **Sí** se hereda la gramática operativa de aquellos equipos: frontal sereno, serigrafías sobrias, pilotos luminosos con significado estricto, lectura monoespaciada, mandos permanentes y manejo físico deliberado.
+- **No** se imitan sus materiales ni su volumen físico: nada de tornillos, plástico, aluminio cepillado, relieves 3D, reflejos, brillos, degradados ni texturas. Todo es plano, digital, geométrico y honesto.
+
+El diseño actual está deliberadamente cerca de su forma definitiva. Cualquier cambio futuro debe añadir precisión o resolver una función concreta dentro de este mismo vocabulario, **sin alterar la paleta, la tipografía ni la calma del frontal**.
+
+---
+
+## 2. Principio de permanencia física
+
+En un aparato real de estudio o radiofonía, **ningún mando aparece, desaparece ni se transforma en otro**:
+
+1. **Botón de encendido (`⏻`)**: está siempre en su sitio y siempre es funcional, independientemente de la salida elegida (`MÓVIL`, `BT` o `WI-FI`).
+2. **Botón de reproducción y pausa (`▶❚❚`)**: muestra siempre ambos símbolos grabados en el mismo mando, como en las pletinas, reproductores y mesas de la época. Nunca muta de `▶` a `❚❚` ni desaparece. Su estado se lee por su iluminación y por los pilotos del frontal.
+3. **Botón de parada (`■`)**: permanece siempre en su hueco fijo. Cuando hay audio activo se marca en tinta clara; cuando está detenido o apagado queda atenuado, nunca oculto.
+4. **Pilotos rotulados (`AIRE`, `ESPERA`, `DATOS`) y teclas del frontal (`MUTE`, `SLEEP`, `EQ`)**: ocupan siempre la misma posición. Se encienden, se atenúan o se desactivan, pero el tablero nunca salta ni cambia de geometría.
+5. **La única superficie con movimiento textual es la ventana inferior (RDS)**: el desplazamiento pausado del texto cuando una emisora o estado no cabe en una línea evoca el sistema *Radio Data System* (RDS) de los receptores clásicos. Cuando el aparato está apagado, también ese desplazamiento se detiene por completo.
+
+---
+
+## 3. El lenguaje de los pilotos y los tres estados eléctricos
+
+En un equipo clásico, el estado de la máquina se entiende de un vistazo por sus pilotos (las pequeñas luces testigo del frontal), no por carteles invasivos:
+
+### Estado 1 · Apagado (en red / *mains standby*)
+- Es el estado natural al abrir la aplicación en frío (salvo que la radio ya esté sonando en segundo plano, en cuyo caso el aparato refleja su estado real sin cortar el audio).
+- **Solo permanece encendido el piloto del botón `⏻` en ámbar tenue**, como el testigo de corriente de un equipo enchufado a la red eléctrica pero apagado.
+- No es oscuridad absoluta, sino un **apagón atenuado del cuadro de mandos**: presets, emisoras, ventana RDS, rejilla, fader y teclas quedan tenues e inactivos, y el texto RDS permanece inmóvil.
+- Siguen operativos `⏻`, el selector físico de salida (`MÓVIL · BT · WI-FI`), el acceso al dispositivo activo y el menú principal.
+
+### Estado 2 · Encendido en espera (`ESPERA`)
+- Al pulsar `⏻`, el piloto de `⏻` pasa a **verde** y el tablero recupera su contraste pleno.
+- Se enciende el piloto `ESPERA` en **ámbar/ocre tenue** y la rejilla muestra el nivel quieto en ese mismo ámbar.
+- La última emisora sintonizada queda señalada en **ámbar/ocre** (en su preset, en su fila y en el visor RDS): el equipo está listo y sintonizado, pero aún no emite sonido hasta que se pulsa `▶❚❚` o una emisora.
+
+### Estado 3 · Al aire (`AIRE`)
+- Cuando el sonido está confirmado (por el SoundTouch o por el reproductor local):
+  - Piloto de `⏻` en **verde**.
+  - Piloto `AIRE` en **verde**.
+  - Mando `▶❚❚` iluminado en **verde**.
+  - Mando `■` marcado en **tinta clara** (disponible para detener, sin verde ni rojo).
+  - Emisora activa con anillo segmentado verde en su preset, piloto verde en su fila y rejilla latiendo suavemente al nivel real de volumen.
+
+---
+
+## 4. Semántica estricta de color
+
+Cada color tiene una sola responsabilidad y nunca se usa como decoración:
+
+- **Verde Braun**: verdad confirmada y emisión activa (`⏻` encendido, `AIRE`, `▶❚❚` al aire, conexión confirmada).
+- **Ámbar / ocre tenue**: espera y sintonía preparada (`ESPERA`, emisora sintonizada lista para emitir, piloto testigo de `⏻` en apagado).
+- **Ámbar pleno**: avisos técnicos que requieren atención (`DATOS` móviles, `https`, `HLS`, `MUTE`, zona alta del fader desde 80).
+- **Rojo**: exclusivamente fallos/errores o acciones destructivas aisladas (borrar). Nunca se usa como piloto de reposo ni como adorno.
+- **Tinta clara / contorno**: mandos disponibles para la acción inmediata (`■` cuando hay audio, `▶❚❚` en espera, `+`).
+- **Gris atenuado**: mandos inactivos o tablero apagado.
+
+---
+
+## 5. Física analógica y manejo deliberado
+
+Los controles críticos imitan la **seguridad mecánica** de los mandos físicos para evitar pulsaciones accidentales (especialmente de noche o con una mano):
+
+- **Fader de volumen**: solo responde al arrastrar su capuchón; tocar en un punto vacío del carril no hace saltar el volumen. Tiene curva logarítmica para dar precisión fina en el tramo bajo nocturno y devuelve clic háptico al cambiar de punto.
+- **Selector de salida de 3 posiciones (`MÓVIL · BT · WI-FI`)**: interruptor deslizante analógico con tres topes grabados, piloto por posición y clic háptico al cruzar cada tope. Requiere deslizar el tirador de forma intencional: un toque fortuito no cambia el altavoz donde suena la radio.
+
+---
+
+## 6. Las tres salidas en pie de igualdad
+
+El aparato trata por igual sus tres salidas de audio:
+
+- **`MÓVIL`**: altavoz integrado del teléfono o auriculares con cable.
+- **`BT`**: altavoces o auriculares Bluetooth emparejados y gestionados desde la propia app.
+- **`WI-FI`**: altavoces Bose SoundTouch en la red local (API local + UPnP, sin nube de Bose).
+
+Cuando la salida activa es `MÓVIL` o `BT`, la aplicación no sondea la red local en busca del altavoz Wi-Fi.
+
+---
+
+## 7. Regla de oro para futuras modificaciones
+
+Antes de proponer o añadir cualquier elemento, conviene hacerse cuatro preguntas:
+
+1. *¿Tendría sentido en el frontal de un buen receptor o mesa de los años 80–90?*
+2. *¿Mantiene la permanencia de los mandos o introduce saltos y cambios de forma innecesarios?*
+3. *¿Respeta la semántica estricta de color (verde = confirmado/al aire, ámbar = espera/aviso, rojo = solo error)?*
+4. *¿Añade claridad real al uso diario o es solo adorno?*
+
+Si la respuesta a cualquiera de ellas falla, no pertenece a este frontal.

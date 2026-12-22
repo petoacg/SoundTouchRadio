@@ -13,7 +13,7 @@
     <string name="ui_cancelar_2">Cancel</string>
     <string name="ui_diagnostico">Diagnostics</string>
     <string name="ui_ningun_altavoz_vinculado">No linked speaker.</string>
-    <string name="ui_reproduce_cada_url_en_el">Plays each URL on the speaker, records whether it actually plays and moves on to the next. Preloaded: the 6 built-in stations.</string>
+    <string name="ui_reproduce_cada_url_en_el">Plays each URL on the speaker, records whether it actually plays and moves on to the next. Preloaded: the 8 built-in stations.</string>
     <string name="ui_una_url_por_linea">One URL per line</string>
     <string name="ui_cancelar_3">Cancel</string>
     <string name="ui_probar_en_el_altavoz">Test on the speaker</string>
@@ -658,4 +658,46 @@
     <string name="ui_sin_soundtouch_a_mano">No SoundTouch nearby</string>
     <string name="ui_sin_soundtouch_a_mano_detalle">You can still use the app on this phone, with headphones or Bluetooth.</string>
     <string name="ui_escuchar_en_este_movil">Listen on this phone</string>
+
+    <!-- 1.21.0: permanent power button, three outputs (PHONE · BT · WI-FI) and Bluetooth assistant -->
+    <string name="ui_apagado">Off</string>
+    <string name="ui_en_espera">Standby</string>
+    <string name="ui_apagar_dispositivo">Turn off %1$s</string>
+    <string name="ui_encender_dispositivo">Turn on %1$s</string>
+    <string name="ui_bus_movil">PHONE</string>
+    <string name="ui_bus_bt">BT</string>
+    <string name="ui_bus_wifi">WI-FI</string>
+    <string name="ui_selector_salida">Audio output selector</string>
+    <string name="ui_cambiar_a_salida">Switch output to %1$s</string>
+    <string name="ui_salida_movil_detalle">Built-in speaker or wired headphones.</string>
+    <string name="ui_sin_altavoz_wifi_corto">No Wi-Fi speaker linked.</string>
+    <string name="ui_tecla_bt_ajustes">SETTINGS</string>
+    <string name="ui_bt_gestionar">BT</string>
+    <string name="ui_bt_sin_corto">No BT</string>
+    <string name="ui_bt_sin_dispositivo">No Bluetooth audio device connected.</string>
+    <string name="ui_bt_sin_dispositivo_corto">No Bluetooth connected</string>
+    <string name="ui_bt_conecta_primero">Connect a Bluetooth speaker or headphones first.</string>
+    <string name="ui_bt_intro">Manage your Bluetooth speakers and headphones for the BT output. A green pilot shows which device is connected right now.</string>
+    <string name="ui_bt_apagado_titulo">Bluetooth is off</string>
+    <string name="ui_bt_apagado_detalle">Turn on Bluetooth in Android to connect your speakers or headphones.</string>
+    <string name="ui_bt_abrir_ajustes">Open Bluetooth settings</string>
+    <string name="ui_bt_ajustes_corto">Settings</string>
+    <string name="ui_bt_permiso_titulo">Nearby devices permission</string>
+    <string name="ui_bt_permiso_detalle">Needed to list paired Bluetooth devices and scan nearby speakers in the app. Does not use your location.</string>
+    <string name="ui_bt_conceder_permiso">Grant permission</string>
+    <string name="ui_bt_emparejados">Paired</string>
+    <string name="ui_bt_ninguno_emparejado">No paired Bluetooth devices yet.</string>
+    <string name="ui_bt_desconectado">Disconnected</string>
+    <string name="ui_bt_usar">Use</string>
+    <string name="ui_bt_activo">ACTIVE</string>
+    <string name="ui_bt_conectar">Connect</string>
+    <string name="ui_bt_nota_reconexion">If a paired speaker is disconnected, tap Connect to open Android Bluetooth settings and connect its audio; when you return, its pilot turns green.</string>
+    <string name="ui_bt_cercanos">Nearby</string>
+    <string name="ui_bt_buscar_cercanos">Scan nearby</string>
+    <string name="ui_bt_pulsa_scan">Put your speaker in pairing mode and tap SCAN to find it.</string>
+    <string name="ui_bt_sin_cercanos">No new nearby Bluetooth devices found.</string>
+    <string name="ui_bt_emparejar">Pair</string>
+    <string name="ui_bt_emparejando">Pairing with %1$s…</string>
+    <string name="ui_bt_emparejado">Device paired.</string>
+    <string name="ui_bt_no_se_pudo_buscar">Could not start Bluetooth scan.</string>
 </resources>

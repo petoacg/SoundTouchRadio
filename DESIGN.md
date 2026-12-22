@@ -91,6 +91,8 @@ components:
     size: "10dp"
 ---
 
+> **Criterios del autor:** la filosofía estética y funcional completa (inspiración radiofónica de los 70–90, permanencia de mandos, lenguaje de pilotos y estados eléctricos) está documentada en **[CRITERIOS.md](CRITERIOS.md)**.
+
 # Design System: SoundTouch Radio
 
 ## Overview

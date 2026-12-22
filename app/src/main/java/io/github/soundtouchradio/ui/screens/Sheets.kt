@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.soundtouchradio.data.OutputBus
 import io.github.soundtouchradio.data.SpeakerRecord
 import io.github.soundtouchradio.data.Station
 import io.github.soundtouchradio.ui.AppViewModel
@@ -54,38 +55,58 @@ import io.github.soundtouchradio.ui.theme.Tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SpeakerSheet(vm: AppViewModel, speakers: List<SpeakerRecord>, active: SpeakerRecord?, onDismiss: () -> Unit, onLink: () -> Unit) {
+fun SpeakerSheet(
+    vm: AppViewModel,
+    speakers: List<SpeakerRecord>,
+    active: SpeakerRecord?,
+    onDismiss: () -> Unit,
+    onLink: () -> Unit,
+    onBluetooth: () -> Unit = {},
+) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val zone by vm.zone.collectAsStateWithLifecycle()
-    val onPhone by vm.onPhone.collectAsStateWithLifecycle()
-    val phoneState by vm.speakerState.collectAsStateWithLifecycle()
+    val bus by vm.outputBus.collectAsStateWithLifecycle()
+    val st by vm.speakerState.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), contentWindowInsets = { NoSheetInsets }) {
         Column(Modifier.padding(bottom = sheetBottomInset())) {
             Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_destino), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             var renaming by remember { mutableStateOf<SpeakerRecord?>(null) }
+
+            // 1. MÓVIL (altavoz integrado / auriculares con cable)
+            ListItem(
+                modifier = Modifier.selectable(selected = bus == OutputBus.PHONE, role = Role.RadioButton) { vm.selectBus(OutputBus.PHONE); onDismiss() },
+                colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
+                leadingContent = { RadioButton(selected = bus == OutputBus.PHONE, onClick = null) },
+                headlineContent = { Text(Txt.s(R.string.ui_este_movil)) },
+                supportingContent = { Text(if (bus == OutputBus.PHONE) st.phoneOutput ?: Txt.s(R.string.ui_salida_altavoz_movil) else Txt.s(R.string.ui_salida_movil_detalle)) },
+            )
+
+            // 2. BLUETOOTH
+            ListItem(
+                modifier = Modifier.selectable(selected = bus == OutputBus.BLUETOOTH, role = Role.RadioButton) { vm.selectBus(OutputBus.BLUETOOTH); onDismiss() },
+                colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
+                leadingContent = { RadioButton(selected = bus == OutputBus.BLUETOOTH, onClick = null) },
+                headlineContent = { Text(Txt.s(R.string.ui_bluetooth)) },
+                supportingContent = { Text(st.btDeviceName ?: settings.preferredBtName ?: Txt.s(R.string.ui_bt_sin_dispositivo_corto)) },
+                trailingContent = {
+                    io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_bt_gestionar), onClick = onBluetooth, description = Txt.s(R.string.ui_bluetooth))
+                },
+            )
+
+            // 3. WI-FI (altavoces SoundTouch vinculados)
             speakers.forEach { s ->
                 ListItem(
-                    modifier = Modifier.selectable(selected = !onPhone && s.id == active?.id, role = Role.RadioButton) { vm.selectSpeaker(s.id); onDismiss() },
+                    modifier = Modifier.selectable(selected = bus == OutputBus.WIFI && s.id == active?.id, role = Role.RadioButton) { vm.selectSpeaker(s.id); onDismiss() },
                     colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
-                    leadingContent = { RadioButton(selected = !onPhone && s.id == active?.id, onClick = null) },
+                    leadingContent = { RadioButton(selected = bus == OutputBus.WIFI && s.id == active?.id, onClick = null) },
                     headlineContent = { Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text("${s.type} · ${s.host}", style = MaterialTheme.typography.bodyMedium.merge(Tabular)) },
                     trailingContent = {
-                        // Tecla rotulada en lugar del lápiz (1.15.0).
                         io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_tecla_nombre), onClick = { renaming = s }, description = "Renombrar ${s.name}")
                     },
                 )
             }
-            // «Este móvil» (1.10.0): suena en el teléfono, por su altavoz, auriculares o un altavoz Bluetooth.
-            ListItem(
-                modifier = Modifier.selectable(selected = onPhone, role = Role.RadioButton) { vm.selectPhone(); onDismiss() },
-                colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
-                leadingContent = { RadioButton(selected = onPhone, onClick = null) },
-                headlineContent = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_este_movil)) },
-                supportingContent = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_este_movil_detalle,
-                    if (onPhone) phoneState.phoneOutput ?: "—" else androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_salida_altavoz_movil))) },
-            )
             renaming?.let { sp -> RenameDialog(sp, onDismiss = { renaming = null }) { name, done -> vm.renameSpeaker(sp.id, name, done) } }
             TextButton(onClick = onLink, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_vincular_otro_altavoz)).uppercase())

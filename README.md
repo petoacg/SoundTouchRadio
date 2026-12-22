@@ -12,7 +12,7 @@ Free Android app (MIT licence) to play internet radio on a **Bose SoundTouch** o
 
 ## Features
 - **Radio on the SoundTouch:** the speaker streams the station by itself; you can close the app and it keeps playing. A station only counts as playing once the speaker confirms it.
-- **10 presets** of its own, preloaded Spanish stations (Onda Cero, RNE, RNE Radio 5, Cadena SER, COPE, esRadio) and **search** in the open directory [radio-browser.info](https://www.radio-browser.info).
+- **10 presets** of its own, preloaded Spanish stations (Onda Cero, RNE, RNE Clásica, RNE Radio 3, RNE Radio 5, Cadena SER, COPE, esRadio) and **search** in the open directory [radio-browser.info](https://www.radio-browser.info).
 - **HTTPS stations:** SoundTouch rejects HTTPS URLs sent directly, but it follows redirects. The app uses the station's HTTP version or a **redirect bridge** on the phone (audio does not go through the phone).
 - **This phone:** play on the phone, headphones or Bluetooth, with a per-output **equalizer**. Also on mobile data.
 - Weekly and one-off **alarm clock**, **sleep timer**, fine **low-volume control** for night use and lock-screen controls.

@@ -14,7 +14,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -48,15 +53,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.soundtouchradio.ui.theme.Tabular
 
-enum class Pilot { OFF, ON, BUSY, WARN, ERROR }
+enum class Pilot { OFF, ON, BUSY, STANDBY, WARN, ERROR }
 
 /** Luz piloto: verde = confirmado por el altavoz. Gris = apagado. Ámbar = aviso. Rojo = fallo. */
 @Composable
 fun PilotLight(state: Pilot, modifier: Modifier = Modifier, size: Dp = 10.dp) {
     val cs = MaterialTheme.colorScheme
+    val standby = standbyColor()
     val color = when (state) {
         Pilot.ON -> cs.primary
         Pilot.BUSY -> cs.primary.copy(alpha = 0.45f)
+        Pilot.STANDBY -> standby
         Pilot.WARN -> cs.tertiary
         Pilot.ERROR -> cs.error
         Pilot.OFF -> cs.outlineVariant
@@ -74,7 +81,7 @@ fun rememberReduceMotion(): Boolean {
 }
 
 /** STANDBY (1.13.0): altavoz listo pero sin sonar; puntos en ámbar tenue, quietos. IDLE: sin altavoz. */
-enum class GrilleMode { IDLE, STANDBY, PLAYING, LOADING, ERROR }
+enum class GrilleMode { OFF, IDLE, STANDBY, PLAYING, LOADING, ERROR }
 
 /**
  * Gesto propio: la rejilla de perforaciones del altavoz como indicador real.
@@ -107,6 +114,7 @@ fun SpeakerGrille(volume: Int?, mode: GrilleMode, description: String, modifier:
             val on = index < lit
             val sweepRow = sweep >= 0 && (N - 1 - row) == sweep.toInt() % N
             val color = when (mode) {
+                GrilleMode.OFF -> cs.outlineVariant.copy(alpha = 0.35f)
                 GrilleMode.PLAYING -> if (on) cs.primary.copy(alpha = pulse) else cs.outlineVariant
                 GrilleMode.LOADING -> if (sweepRow) cs.primary.copy(alpha = 0.7f) else cs.outlineVariant
                 GrilleMode.ERROR -> cs.outlineVariant
@@ -137,29 +145,35 @@ fun PresetKey(
     modifier: Modifier = Modifier,
     /** Volumen 0–100 para la corona; solo se dibuja en la tecla que suena. */
     level: Int? = null,
+    /** Emisora sintonizada en ESPERA (encendido sin sonar): halo ámbar tenue. */
+    tuned: Boolean = false,
+    /** false cuando el aparato está apagado (apagón del cuadro de mandos). */
+    enabled: Boolean = true,
 ) {
     val cs = MaterialTheme.colorScheme
+    val standby = standbyColor()
     val filled = label != null
-    val desc = if (filled) Txt.s(R.string.ui_preset_lleno, number, label, if (playing) Txt.s(R.string.ui_coma_sonando) else "")
+    val desc = if (filled) Txt.s(R.string.ui_preset_lleno, number, label, if (playing && enabled) Txt.s(R.string.ui_coma_sonando) else "")
     else Txt.s(R.string.ui_preset_vacio_manten_pulsado_para, number)
     Column(
-        modifier.semantics(mergeDescendants = true) { contentDescription = desc },
+        modifier.alpha(if (enabled) 1f else 0.36f).semantics(mergeDescendants = true) { contentDescription = desc },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
-            if (playing) SegmentRing(level ?: 0, Modifier.size(70.dp))
+            if (playing && enabled) SegmentRing(level ?: 0, Modifier.size(70.dp))
+            else if (tuned && enabled) Box(Modifier.size(64.dp).border(1.75.dp, standby, CircleShape))
             Box(
                 Modifier
                     .size(54.dp)
                     .clip(CircleShape)
                     .then(if (filled) Modifier.background(cs.secondaryContainer) else Modifier.border(1.dp, cs.outline, CircleShape))
-                    .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick, onLongClickLabel = Txt.s(R.string.ui_cambiar_preset)),
+                    .combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick, onLongClickLabel = Txt.s(R.string.ui_cambiar_preset)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     "$number",
                     style = MaterialTheme.typography.titleMedium.merge(io.github.soundtouchradio.ui.theme.Readout),
-                    color = if (filled) cs.onSecondaryContainer else cs.onSurfaceVariant,
+                    color = when { !enabled -> cs.onSurfaceVariant; tuned && !playing -> standby; filled -> cs.onSecondaryContainer; else -> cs.onSurfaceVariant },
                 )
             }
         }
@@ -167,7 +181,7 @@ fun PresetKey(
         Text(
             // Libre: sin etiqueta. El contorno ya dice «libre»; la descripción accesible explica cómo asignarla.
             label ?: "",
-            color = if (filled) cs.onSurface else cs.onSurfaceVariant,
+            color = when { !enabled -> cs.onSurfaceVariant; tuned && !playing -> standby; filled -> cs.onSurface; else -> cs.onSurfaceVariant },
             // Siempre dos líneas reservadas: las teclas de la fila siguiente quedan alineadas (1.9.0).
             maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             lineHeight = MaterialTheme.typography.labelSmall.fontSize * 1.15f,
@@ -214,20 +228,30 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) = PanelLabel(text,
 @Composable
 fun PowerButton(on: Boolean?, pending: Boolean, speakerName: String, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    val desc = if (on == true) "Apagar $speakerName" else "Encender $speakerName"
-    val state = when { pending -> Txt.s(R.string.ui_cambiando); on == true -> Txt.s(R.string.ui_encendido); on == false -> Txt.s(R.string.ui_en_reposo); else -> Txt.s(R.string.ui_estado_desconocido) }
-    val a11y = Modifier.semantics { contentDescription = desc; stateDescription = state }
-    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
-        if (on == true) androidx.compose.material3.FilledIconButton(
-            onClick = { onToggle(false) }, enabled = !pending, modifier = a11y,
-            colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(containerColor = cs.primary, contentColor = cs.onPrimary),
-        ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PowerSettingsNew, contentDescription = null) }
-        else androidx.compose.material3.OutlinedIconButton(
-            onClick = { onToggle(true) }, enabled = on != null && !pending, modifier = a11y,
-            // En reposo (1.20.0), contorno y signo en tinta clara: es la acción que toca ahora. Sin altavoz, apagado en gris.
-            border = androidx.compose.foundation.BorderStroke(1.dp, when { on == false && !pending -> cs.onSurface; on != null && !pending -> cs.outline; else -> cs.outlineVariant }),
-        ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PowerSettingsNew, contentDescription = null,
-            tint = if (on == false && !pending) cs.onSurface else cs.onSurfaceVariant) }
-        if (pending) androidx.compose.material3.CircularProgressIndicator(Modifier.size(46.dp), strokeWidth = 2.dp, color = cs.primary)
+    val standby = standbyColor()
+    val isOn = on == true
+    val desc = if (isOn) Txt.s(R.string.ui_apagar_dispositivo, speakerName) else Txt.s(R.string.ui_encender_dispositivo, speakerName)
+    val state = when { pending -> Txt.s(R.string.ui_cambiando); on == true -> Txt.s(R.string.ui_encendido); on == false -> Txt.s(R.string.ui_apagado); else -> Txt.s(R.string.ui_estado_desconocido) }
+    val borderColor = when { isOn -> cs.primary; on == false && !pending -> cs.outline; else -> cs.outlineVariant }
+    val pilotColor = when { isOn -> cs.primary; on == false -> standby; else -> cs.outlineVariant.copy(alpha = 0.45f) }
+    val iconTint = when { isOn -> cs.primary; on == false && !pending -> cs.onSurface; else -> cs.onSurfaceVariant }
+    Box(
+        modifier.height(48.dp)
+            .clickable(enabled = !pending, role = Role.Button, onClick = { onToggle(!isOn) })
+            .semantics(mergeDescendants = true) { contentDescription = desc; stateDescription = state },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.clip(RoundedCornerShape(4.dp))
+                .background(if (isOn) cs.primary.copy(alpha = 0.14f) else Color.Transparent)
+                .border(1.dp, borderColor, RoundedCornerShape(4.dp))
+                .padding(horizontal = 9.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (pending) androidx.compose.material3.CircularProgressIndicator(Modifier.size(10.dp), strokeWidth = 1.5.dp, color = cs.primary)
+            else Box(Modifier.size(6.dp).clip(RoundedCornerShape(1.dp)).background(pilotColor))
+            Spacer(Modifier.width(6.dp))
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PowerSettingsNew, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        }
     }
 }

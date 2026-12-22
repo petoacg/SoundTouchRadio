@@ -77,7 +77,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.soundtouchradio.data.OutputBus
 import io.github.soundtouchradio.data.Station
+import androidx.compose.ui.draw.alpha
+import io.github.soundtouchradio.ui.components.OutputSlideSwitch
 import io.github.soundtouchradio.player.Phase
 import io.github.soundtouchradio.playlist.UrlRules
 import io.github.soundtouchradio.ui.AppViewModel
@@ -102,16 +105,24 @@ fun RadioScreen(
     onSettings: () -> Unit,
     onAlarm: () -> Unit = {},
     onSearch: () -> Unit = {},
+    onBluetooth: () -> Unit = {},
 ) {
     val stations by vm.stations.collectAsStateWithLifecycle()
     val presets by vm.presets.collectAsStateWithLifecycle()
     val speaker by vm.activeSpeaker.collectAsStateWithLifecycle()
     val speakers by vm.speakers.collectAsStateWithLifecycle()
     val state by vm.speakerState.collectAsStateWithLifecycle()
+    val outputBus by vm.outputBus.collectAsStateWithLifecycle()
     val onPhone by vm.onPhone.collectAsStateWithLifecycle()
-    // «Este móvil»: el panel lo trata como un altavoz más, con el nombre de la salida (1.10.0).
+    val poweredOn by vm.poweredOn.collectAsStateWithLifecycle()
+    val tunedId by vm.tunedStationId.collectAsStateWithLifecycle()
+    val tunedStationName = stations.firstOrNull { it.id == tunedId }?.name ?: state.stationName
     val phoneName = androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_este_movil)
-    val target = if (onPhone) io.github.soundtouchradio.data.SpeakerRecord(host = "", name = state.phoneOutput?.let { "$phoneName · $it" } ?: phoneName, type = "phone") else speaker
+    val target = when (outputBus) {
+        OutputBus.PHONE -> io.github.soundtouchradio.data.SpeakerRecord(host = "", name = state.phoneOutput ?: phoneName, type = "phone")
+        OutputBus.BLUETOOTH -> io.github.soundtouchradio.data.SpeakerRecord(host = "", name = state.btDeviceName ?: Txt.s(R.string.ui_bluetooth), type = "bt")
+        OutputBus.WIFI -> speaker
+    }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -164,9 +175,20 @@ fun RadioScreen(
 
     val panel: @Composable (Boolean, Modifier) -> Unit = { docked, m ->
             NowPlayingPanel(
-                speaker = target, state = state, onEq = { showEq = true },
-                onStop = vm::stop, onPause = vm::pause, onResume = vm::resume,
-                onVolume = vm::setVolume, onMute = vm::toggleMute, onLink = onLink, onUsePhone = vm::selectPhone, onVolumeStep = vm::stepVolume,
+                speaker = target,
+                state = state,
+                onStop = vm::stop,
+                onPlayPause = vm::togglePlayPause,
+                onVolume = vm::setVolume,
+                onMute = vm::toggleMute,
+                onLink = onLink,
+                onBluetooth = onBluetooth,
+                outputBus = outputBus,
+                poweredOn = poweredOn,
+                tunedStationName = tunedStationName,
+                canPlay = stations.isNotEmpty() || state.resolved != null,
+                onVolumeStep = vm::stepVolume,
+                onEq = { showEq = true },
                 onFix = { a ->
                     when (a) {
                         FixAction.TRY_HTTP -> vm.tryHttpVariant(state.stationId)
@@ -234,7 +256,19 @@ fun RadioScreen(
                 }
             }
         }
-                io.github.soundtouchradio.ui.components.PanelLabel(Txt.s(R.string.ui_presets))
+                // Selector físico de salida de 3 posiciones (1.21.0): siempre accesible, incluso con el equipo apagado.
+                OutputSlideSwitch(
+                    selected = outputBus,
+                    poweredOn = poweredOn,
+                    playing = poweredOn && state.phase is Phase.Playing,
+                    btConnected = state.btConnected,
+                    wifiLinked = speaker != null,
+                    onSelect = { bus -> vm.selectBus(bus) },
+                )
+                io.github.soundtouchradio.ui.components.PanelLabel(
+                    Txt.s(R.string.ui_presets),
+                    modifier = Modifier.alpha(if (poweredOn) 1f else 0.45f),
+                )
                 // Cada tecla ocupa su columna (las etiquetas ya no se tocan); ancho máximo para que
                 // en horizontal o pantallas anchas el teclado no se estire de borde a borde.
                 Column(
@@ -250,7 +284,9 @@ fun RadioScreen(
                             val st = presets.getOrNull(slot)
                             PresetKey(
                                 number = slot + 1, label = st?.name,
-                                playing = st != null && st.id == playingId,
+                                playing = poweredOn && st != null && st.id == playingId,
+                                tuned = poweredOn && playingId == null && st != null && st.id == tunedId,
+                                enabled = poweredOn,
                                 level = state.volume,
                                 onClick = { if (st != null) vm.playPreset(slot) else presetSlot = slot },
                                 onLongClick = { presetSlot = slot },
@@ -263,7 +299,7 @@ fun RadioScreen(
     }
     val stationItems: LazyListScope.() -> Unit = {
             // «Añadir» vive en la cabecera de su sección: sin botón flotante que tape filas encima del panel «Ahora suena».
-            item(key = "title") { StationsHeader { showAdd = true } }
+            item(key = "title") { StationsHeader(enabled = poweredOn) { showAdd = true } }
             if (stations.isEmpty()) item(key = "empty") {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_aun_no_hay_emisoras), style = MaterialTheme.typography.titleMedium)
@@ -282,12 +318,14 @@ fun RadioScreen(
             items(stations, key = { it.id }) { st ->
                 StationRow(
                     station = st,
-                    pilot = when {
+                    pilot = if (!poweredOn) null else when {
                         st.id == playingId -> Pilot.ON
                         st.id == state.stationId && (state.phase.isBusy || state.phase is Phase.Buffering) -> Pilot.BUSY
                         st.id == state.stationId && state.phase is Phase.Failed -> Pilot.ERROR
+                        playingId == null && st.id == tunedId -> Pilot.STANDBY
                         else -> null
                     },
+                    enabled = poweredOn,
                     presetNumbers = presets.withIndex().filter { it.value?.id == st.id }.map { it.index + 1 },
                     onPlay = { vm.play(st) },
                     onEdit = { onEditStation(st.id) },
@@ -308,23 +346,42 @@ fun RadioScreen(
                 scrollBehavior = scroll,
                 colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
                 actions = {
-                    if (speaker != null && !onPhone) PowerButton(
-                        on = state.speakerOn, pending = state.powerTarget != null,
-                        speakerName = speaker?.name ?: "altavoz", onToggle = vm::setPower,
+                    // ⏻ permanente y siempre funcional en las tres salidas (1.21.0).
+                    val powerState: Boolean? = if (outputBus == OutputBus.WIFI) {
+                        if (speaker == null) null else state.speakerOn
+                    } else poweredOn
+                    val powerTargetName = when (outputBus) {
+                        OutputBus.PHONE -> phoneName
+                        OutputBus.BLUETOOTH -> state.btDeviceName ?: Txt.s(R.string.ui_bluetooth)
+                        OutputBus.WIFI -> speaker?.name ?: Txt.s(R.string.ui_altavoz)
+                    }
+                    PowerButton(
+                        on = powerState,
+                        pending = outputBus == OutputBus.WIFI && state.powerTarget != null,
+                        speakerName = powerTargetName,
+                        onToggle = { nextOn ->
+                            if (outputBus == OutputBus.WIFI && speaker == null) onLink()
+                            else vm.setPower(nextOn)
+                        },
                     )
                     Spacer(Modifier.width(8.dp))
+                    val chipLabel = when (outputBus) {
+                        OutputBus.PHONE -> state.phoneOutput ?: phoneName
+                        OutputBus.BLUETOOTH -> state.btDeviceName ?: Txt.s(R.string.ui_bt_sin_corto)
+                        OutputBus.WIFI -> speaker?.name ?: Txt.s(R.string.ui_elegir_altavoz)
+                    }
                     AssistChip(
-                        onClick = { showSpeakers = true },
-                        label = { Text(if (onPhone) phoneName else speaker?.name ?: Txt.s(R.string.ui_elegir_altavoz), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp)) },
+                        onClick = { if (outputBus == OutputBus.BLUETOOTH) onBluetooth() else showSpeakers = true },
+                        label = { Text(chipLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 126.dp)) },
                         leadingIcon = {
-                            // «Este móvil»: piloto cuadrado (salida del propio aparato) en lugar del dibujo de un teléfono.
-                            if (onPhone) io.github.soundtouchradio.ui.components.PilotSquare(state.phase is Phase.Playing, size = 9.dp) else
                             PilotLight(when {
-                                speaker == null -> Pilot.OFF
+                                !poweredOn -> Pilot.OFF
                                 state.phase is Phase.Playing -> Pilot.ON
-                                state.phase is Phase.Failed || state.phase is Phase.Unreachable -> Pilot.ERROR
-                                else -> Pilot.OFF
-                            })
+                                outputBus == OutputBus.WIFI && speaker == null -> Pilot.OFF
+                                outputBus == OutputBus.WIFI && (state.phase is Phase.Failed || state.phase is Phase.Unreachable) -> Pilot.ERROR
+                                outputBus == OutputBus.BLUETOOTH && !state.btConnected -> Pilot.WARN
+                                else -> Pilot.STANDBY
+                            }, size = 8.dp)
                         },
                         trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = Txt.s(R.string.ui_cambiar_de_altavoz), Modifier.height(AssistChipDefaults.IconSize)) },
                     )
@@ -384,7 +441,7 @@ fun RadioScreen(
         onImport = { showAdd = false; importer.launch(arrayOf("*/*")) },
     )
     if (showSleep) SleepSheet(sleep, onStart = vm::startSleep, onCancel = vm::cancelSleep, onDismiss = { showSleep = false })
-    if (showSpeakers) SpeakerSheet(vm, speakers, speaker, onDismiss = { showSpeakers = false }, onLink = { showSpeakers = false; onLink() })
+    if (showSpeakers) SpeakerSheet(vm, speakers, speaker, onDismiss = { showSpeakers = false }, onLink = { showSpeakers = false; onLink() }, onBluetooth = { showSpeakers = false; onBluetooth() })
     presetSlot?.let { slot ->
         PresetSheet(slot, presets.getOrNull(slot), stations, onDismiss = { presetSlot = null },
             onAssign = { id -> vm.assignPreset(slot, id); presetSlot = null })
@@ -401,6 +458,7 @@ internal fun StationRow(
     pilot: Pilot?,
     presetNumbers: List<Int>,
     onPlay: () -> Unit,
+    enabled: Boolean = true,
     onEdit: () -> Unit,
     onAssign: () -> Unit,
     onUp: () -> Unit,
@@ -414,11 +472,12 @@ internal fun StationRow(
     val techParts = listOfNotNull(station.codec, station.bitrateKbps?.let { "$it\u00A0kbps" })
     val tech = techParts.joinToString(" · ")
     val stateText = when (pilot) {
-        Pilot.ON -> Txt.s(R.string.ui_sonando); Pilot.BUSY -> Txt.s(R.string.ui_cargando); Pilot.ERROR -> Txt.s(R.string.ui_no_suena); Pilot.WARN -> Txt.s(R.string.ui_aviso); else -> null
+        Pilot.ON -> Txt.s(R.string.ui_sonando); Pilot.BUSY -> Txt.s(R.string.ui_cargando); Pilot.STANDBY -> Txt.s(R.string.ui_en_espera); Pilot.ERROR -> Txt.s(R.string.ui_no_suena); Pilot.WARN -> Txt.s(R.string.ui_aviso); else -> null
     }
     ListItem(
         modifier = Modifier
-            .clickable(onClickLabel = Txt.s(R.string.ui_reproducir), onClick = onPlay)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(enabled = enabled, onClickLabel = Txt.s(R.string.ui_reproducir), onClick = onPlay)
             .semantics { if (stateText != null) stateDescription = stateText },
         colors = ListItemDefaults.colors(containerColor = cs.surface),
         // Columna de canal (1.12.0): el piloto a la izquierda y el número de memoria en lectura a la derecha. El número
@@ -430,7 +489,11 @@ internal fun StationRow(
                 Box(Modifier.width(20.dp), contentAlignment = Alignment.CenterEnd) {
                     if (presetNumbers.isNotEmpty()) Text("${presetNumbers.first()}",
                         style = MaterialTheme.typography.labelLarge.merge(io.github.soundtouchradio.ui.theme.Readout),
-                        color = if (pilot == Pilot.ON) cs.onSurface else cs.onSurfaceVariant)
+                        color = when (pilot) {
+                            Pilot.ON -> cs.onSurface
+                            Pilot.STANDBY -> io.github.soundtouchradio.ui.components.standbyColor()
+                            else -> cs.onSurfaceVariant
+                        })
                 }
             }
         },
@@ -471,9 +534,11 @@ internal fun StationRow(
 
 /** Cabecera «Emisoras» con su acción «Añadir»: sin botón flotante que tape filas encima del panel «Ahora suena». */
 @Composable
-internal fun StationsHeader(onAdd: () -> Unit) {
-    // «Añadir» discreto (1.18.0): tecla «+» pequeña en ámbar tenue al final del rótulo; no compite con la lista.
-    io.github.soundtouchradio.ui.components.PanelLabel(Txt.s(R.string.ui_emisoras)) {
+internal fun StationsHeader(enabled: Boolean = true, onAdd: () -> Unit) {
+    io.github.soundtouchradio.ui.components.PanelLabel(
+        Txt.s(R.string.ui_emisoras),
+        modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
+    ) {
         io.github.soundtouchradio.ui.components.AddKey(onAdd, Txt.s(R.string.ui_anadir_emisora))
     }
 }

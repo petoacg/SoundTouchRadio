@@ -14,7 +14,7 @@
     <string name="ui_cancelar_2">Cancelar</string>
     <string name="ui_diagnostico">Diagnóstico</string>
     <string name="ui_ningun_altavoz_vinculado">Ningún altavoz vinculado.</string>
-    <string name="ui_reproduce_cada_url_en_el">Reproduce cada URL en el altavoz, anota si llega a sonar y pasa a la siguiente. Precargadas: las 6 emisoras de serie.</string>
+    <string name="ui_reproduce_cada_url_en_el">Reproduce cada URL en el altavoz, anota si llega a sonar y pasa a la siguiente. Precargadas: las 8 emisoras de serie.</string>
     <string name="ui_una_url_por_linea">Una URL por línea</string>
     <string name="ui_cancelar_3">Cancelar</string>
     <string name="ui_probar_en_el_altavoz">Probar en el altavoz</string>
@@ -669,4 +669,46 @@
     <string name="ui_sin_soundtouch_a_mano">Sin SoundTouch a mano</string>
     <string name="ui_sin_soundtouch_a_mano_detalle">Puedes usar la app igualmente escuchando en el teléfono, con auriculares o por Bluetooth.</string>
     <string name="ui_escuchar_en_este_movil">Escuchar en este móvil</string>
+
+    <!-- 1.21.0: encendido permanente, tres salidas (MÓVIL · BT · WI-FI) y asistente Bluetooth -->
+    <string name="ui_apagado">Apagado</string>
+    <string name="ui_en_espera">En espera</string>
+    <string name="ui_apagar_dispositivo">Apagar %1$s</string>
+    <string name="ui_encender_dispositivo">Encender %1$s</string>
+    <string name="ui_bus_movil">MÓVIL</string>
+    <string name="ui_bus_bt">BT</string>
+    <string name="ui_bus_wifi">WI-FI</string>
+    <string name="ui_selector_salida">Selector de salida de audio</string>
+    <string name="ui_cambiar_a_salida">Cambiar salida a %1$s</string>
+    <string name="ui_salida_movil_detalle">Altavoz integrado o auriculares con cable.</string>
+    <string name="ui_sin_altavoz_wifi_corto">Sin altavoz Wi-Fi vinculado.</string>
+    <string name="ui_tecla_bt_ajustes">AJUSTES</string>
+    <string name="ui_bt_gestionar">BT</string>
+    <string name="ui_bt_sin_corto">Sin BT</string>
+    <string name="ui_bt_sin_dispositivo">Sin dispositivo Bluetooth conectado.</string>
+    <string name="ui_bt_sin_dispositivo_corto">Sin Bluetooth conectado</string>
+    <string name="ui_bt_conecta_primero">Conecta un altavoz o auriculares Bluetooth primero.</string>
+    <string name="ui_bt_intro">Gestiona tus altavoces y auriculares Bluetooth para la salida BT. El piloto verde indica qué dispositivo está conectado ahora.</string>
+    <string name="ui_bt_apagado_titulo">Bluetooth desactivado</string>
+    <string name="ui_bt_apagado_detalle">Activa el Bluetooth en Android para conectar tus altavoces o auriculares.</string>
+    <string name="ui_bt_abrir_ajustes">Abrir ajustes Bluetooth</string>
+    <string name="ui_bt_ajustes_corto">Ajustes</string>
+    <string name="ui_bt_permiso_titulo">Permiso de dispositivos cercanos</string>
+    <string name="ui_bt_permiso_detalle">Necesario para listar tus dispositivos Bluetooth emparejados y buscar altavoces cercanos desde la app. No usa tu ubicación.</string>
+    <string name="ui_bt_conceder_permiso">Conceder permiso</string>
+    <string name="ui_bt_emparejados">Emparejados</string>
+    <string name="ui_bt_ninguno_emparejado">No hay dispositivos Bluetooth emparejados todavía.</string>
+    <string name="ui_bt_desconectado">Desconectado</string>
+    <string name="ui_bt_usar">Usar</string>
+    <string name="ui_bt_activo">ACTIVO</string>
+    <string name="ui_bt_conectar">Conectar</string>
+    <string name="ui_bt_nota_reconexion">Si un altavoz emparejado está desconectado, toca «Conectar» para abrir los ajustes Bluetooth de Android y enlazar el audio; al volver, el piloto se encenderá en verde.</string>
+    <string name="ui_bt_cercanos">Cercanos</string>
+    <string name="ui_bt_buscar_cercanos">Buscar cercanos</string>
+    <string name="ui_bt_pulsa_scan">Pon tu altavoz en modo emparejamiento y pulsa SCAN para buscarlo.</string>
+    <string name="ui_bt_sin_cercanos">No se han encontrado dispositivos Bluetooth nuevos cerca.</string>
+    <string name="ui_bt_emparejar">Emparejar</string>
+    <string name="ui_bt_emparejando">Emparejando con %1$s…</string>
+    <string name="ui_bt_emparejado">Dispositivo emparejado.</string>
+    <string name="ui_bt_no_se_pudo_buscar">No se pudo iniciar la búsqueda Bluetooth.</string>
 </resources>

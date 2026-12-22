@@ -9,15 +9,18 @@ import org.junit.rules.TemporaryFolder
 class RepositoryTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    @Test fun firstRunSeedsSixStationsAndPresets() {
+    @Test fun firstRunSeedsEightStationsAndPresets() {
         val dir = tmp.newFolder()
         val stations = StationRepository(dir).stations.value
-        assertEquals(listOf("Onda Cero", "RNE", "RNE Radio 5", "Cadena SER", "COPE", "esRadio"), stations.map { it.name })
+        assertEquals(
+            listOf("Onda Cero", "RNE", "RNE Clásica", "RNE Radio 3", "RNE Radio 5", "Cadena SER", "COPE", "esRadio"),
+            stations.map { it.name },
+        )
         assertTrue("todas http directas", stations.all { it.url.startsWith("http://") && !it.url.contains(".m3u8") })
         val presets = SettingsRepository(dir).settings.value.presets
         assertEquals(10, presets.size)
-        assertEquals(stations.map { it.id }, presets.take(6))
-        assertTrue(presets.drop(6).all { it == null })
+        assertEquals(stations.map { it.id }, presets.take(8))
+        assertTrue(presets.drop(8).all { it == null })
     }
 
     @Test fun deletingDoesNotReseedAndPersists() {
@@ -34,13 +37,14 @@ class RepositoryTest {
         s.clearPresetsFor("seed-ser")
         JsonFile.drain()
         val p = SettingsRepository(dir).settings.value.presets
-        assertEquals("x", p[9]); assertNull(p[3])
+        assertEquals("x", p[9]); assertNull(p[5])
     }
 
     @Test fun importSkipsDuplicatesAndUndoRestoresPosition() {
         val dir = tmp.newFolder()
         val repo = StationRepository(dir)
-        assertEquals(1, repo.importAll(listOf(Station(name = "SER", url = Seed.stations[3].url), Station(name = "Nueva", url = "http://n.example/a"))))
+        val serUrl = Seed.stations.first { it.id == "seed-ser" }.url
+        assertEquals(1, repo.importAll(listOf(Station(name = "SER", url = serUrl), Station(name = "Nueva", url = "http://n.example/a"))))
         val (idx, removed) = repo.delete("seed-rne")!!
         repo.restore(idx, removed)
         assertEquals("seed-rne", repo.stations.value[1].id)
