@@ -36,10 +36,9 @@ android {
     }
     buildTypes {
         release {
-            // R8: reduce y ofusca. El APK debug (el que se instala habitualmente) no cambia.
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Sin R8 (1.20.0): mismo comportamiento y trazas legibles que debug, firmada con tu clave propia.
+            isMinifyEnabled = false
+            isShrinkResources = false
             // Con keystore.properties: clave propia. Sin él: clave de desarrollo (instalable, no apta para publicar).
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
