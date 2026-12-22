@@ -28,9 +28,16 @@ import io.github.soundtouchradio.data.OutputBus
 import io.github.soundtouchradio.ui.Txt
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +88,13 @@ import io.github.soundtouchradio.ui.theme.Readout
  */
 @Composable
 fun standbyColor(): Color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.62f)
+
+/**
+ * Testigo de red eléctrica de ⏻ en estado APAGADO (1.22.0): blanco cálido / marfil muy tenue,
+ * inconfundible frente al verde encendido, al ámbar de espera/avisos y al rojo de errores.
+ */
+@Composable
+fun mainsStandbyColor(): Color = if (isSystemInDarkTheme()) Color(0xFFD8D4C8) else Color(0xFF7B786E)
 
 /**
  * Piloto indicador rotulado, como los «ON AIR», «REC» o «STEREO» de un frontal: un cuadradito y su rótulo fijo. Nunca
@@ -134,119 +148,212 @@ fun PlayPauseGlyph(color: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * Conmutador deslizante analógico de 3 posiciones (1.21.0): MÓVIL · BT · WI-FI.
- * Misma física que el fader: se mueve arrastrando el tirador entre los tres topes mecánicos con clic háptico.
+ * Módulo unificado de salida de audio (1.22.0 — Opción A):
+ * Combina en una sola pieza fija de 52 dp de altura:
+ *  - Izquierda (47 %): selector deslizante horizontal compacto de 3 paradas (MÓVIL · BT · WI-FI) con clic háptico.
+ *  - Derecha (53 %): visor empotrado de tamaño 100 % fijo estilo equipo de los 80 con piloto de 2 estados
+ *    (verde = encendido y dispositivo listo; apagado = aparato apagado o sin dispositivo), etiqueta de modo
+ *    (INT / BT / WI-FI), desplazamiento RDS horizontal para nombres largos y signo fijo ▾.
  */
 @Composable
-fun OutputSlideSwitch(
+fun OutputDeck(
     selected: OutputBus,
     poweredOn: Boolean,
     playing: Boolean,
-    btConnected: Boolean,
-    wifiLinked: Boolean,
+    deviceReady: Boolean,
+    deviceLabel: String,
     onSelect: (OutputBus) -> Unit,
+    onOpenDevice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    val standby = standbyColor()
     val haptic = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    val buses = listOf(OutputBus.PHONE, OutputBus.BLUETOOTH, OutputBus.WIFI)
+    val buses = remember { listOf(OutputBus.PHONE, OutputBus.BLUETOOTH, OutputBus.WIFI) }
     val labels = listOf(Txt.s(R.string.ui_bus_movil), Txt.s(R.string.ui_bus_bt), Txt.s(R.string.ui_bus_wifi))
-    val selectedIdx = buses.indexOf(selected).coerceIn(0, 2)
-    val latestIdx by rememberUpdatedState(selectedIdx)
+    val modeTag = when (selected) {
+        OutputBus.PHONE -> Txt.s(R.string.ui_bus_tag_movil)
+        OutputBus.BLUETOOTH -> Txt.s(R.string.ui_bus_bt)
+        OutputBus.WIFI -> Txt.s(R.string.ui_bus_wifi)
+    }
+    val selIdx = buses.indexOf(selected).coerceAtLeast(0)
+    val targetFrac = selIdx / 2f
+    val latestIdx by rememberUpdatedState(selIdx)
     val latestSelect by rememberUpdatedState(onSelect)
     var dragging by remember { mutableStateOf(false) }
-    var dragPos by remember { mutableFloatStateOf(selectedIdx / 2f) }
-    val anim = remember { Animatable(selectedIdx / 2f) }
-    LaunchedEffect(selectedIdx, dragging) { if (!dragging) anim.animateTo(selectedIdx / 2f, tween(150, easing = FastOutSlowInEasing)) }
-    LaunchedEffect(dragging) { if (dragging) snapshotFlow { dragPos }.collect { anim.snapTo(it) } }
+    var dragPos by remember { mutableFloatStateOf(targetFrac) }
+    val anim = remember { Animatable(targetFrac) }
+    LaunchedEffect(targetFrac, dragging) {
+        if (!dragging) anim.animateTo(targetFrac, tween(160, easing = FastOutSlowInEasing))
+    }
+    LaunchedEffect(dragging) {
+        if (dragging) snapshotFlow { dragPos }.collect { anim.snapTo(it) }
+    }
     val pos = anim.value
     val visualIdx = (pos * 2f).roundToInt().coerceIn(0, 2)
-    val grabSlopPx = with(density) { 48.dp.toPx() }
-    val railPadDp = 28.dp
+    val density = LocalDensity.current
+    val railPadDp = 16.dp
+    val grabSlopPx = with(density) { 24.dp.toPx() }
+    val deckShape = KeyShape
+    val pilotLit = poweredOn && deviceReady
+    val reduce = rememberReduceMotion()
+    val displayInteraction = remember { MutableInteractionSource() }
 
-    fun pilotColorFor(idx: Int): Color {
-        if (!poweredOn || idx != visualIdx) return cs.outlineVariant.copy(alpha = 0.45f)
-        return when (buses[idx]) {
-            OutputBus.PHONE -> if (playing) cs.primary else standby
-            OutputBus.BLUETOOTH -> when { playing -> cs.primary; !btConnected -> cs.tertiary; else -> standby }
-            OutputBus.WIFI -> when { playing -> cs.primary; !wifiLinked -> cs.tertiary; else -> standby }
-        }
-    }
-
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics(mergeDescendants = true) {
-            contentDescription = Txt.s(R.string.ui_selector_salida)
-            stateDescription = labels[selectedIdx]
-            customActions = buses.mapIndexed { i, b -> CustomAccessibilityAction(Txt.s(R.string.ui_cambiar_a_salida, labels[i])) { onSelect(b); true } }
-        },
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(52.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            buses.forEachIndexed { idx, _ ->
-                val isCurrent = idx == visualIdx
-                val lit = poweredOn && isCurrent
-                val pColor = pilotColorFor(idx)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).clip(RoundedCornerShape(1.dp)).background(pColor))
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        labels[idx],
-                        style = MaterialTheme.typography.labelSmall.merge(Readout).copy(letterSpacing = TextUnit(0.10f, TextUnitType.Em)),
-                        color = when { lit -> pColor; isCurrent -> cs.onSurface.copy(alpha = if (poweredOn) 1f else 0.72f); else -> cs.onSurfaceVariant.copy(alpha = if (poweredOn) 0.78f else 0.52f) },
-                        maxLines = 1,
-                    )
+        Column(
+            Modifier.weight(0.47f).height(52.dp).clip(deckShape)
+                .background(cs.surfaceContainerLow)
+                .border(1.dp, cs.outlineVariant.copy(alpha = 0.65f), deckShape)
+                .padding(horizontal = 8.dp, vertical = 5.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = Txt.s(R.string.ui_selector_salida)
+                    stateDescription = labels[selIdx]
+                    customActions = buses.mapIndexed { i, b -> CustomAccessibilityAction(labels[i]) { latestSelect(b); true } }
+                },
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                for (idx in 0..2) {
+                    val isCurrent = idx == visualIdx
+                    val lit = poweredOn && isCurrent && deviceReady
+                    val pColor = if (lit) cs.primary else cs.outlineVariant.copy(alpha = 0.45f)
+                    Row(
+                        Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = androidx.compose.ui.semantics.Role.RadioButton,
+                        ) {
+                            if (idx != latestIdx) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                latestSelect(buses[idx])
+                            }
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(pColor))
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            labels[idx],
+                            style = MaterialTheme.typography.labelSmall.merge(Readout).copy(
+                                fontSize = TextUnit(8.5f, TextUnitType.Sp),
+                                letterSpacing = TextUnit(0.05f, TextUnitType.Em),
+                            ),
+                            color = when {
+                                isCurrent && poweredOn -> cs.onSurface
+                                isCurrent -> cs.onSurface.copy(alpha = 0.68f)
+                                else -> cs.onSurfaceVariant.copy(alpha = if (poweredOn) 0.72f else 0.45f)
+                            },
+                            maxLines = 1,
+                        )
+                    }
                 }
+            }
+            val capBody = if (poweredOn) cs.onSurface else cs.onSurface.copy(alpha = 0.58f)
+            val capIndex = when { !poweredOn -> cs.surfaceContainerLowest; playing -> cs.primary; else -> cs.outlineVariant }
+            Canvas(
+                Modifier.fillMaxWidth().height(22.dp).pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val pad = railPadDp.toPx()
+                        val travel = (size.width - 2f * pad).coerceAtLeast(1f)
+                        val startFrac = latestIdx / 2f
+                        val capX = pad + startFrac * travel
+                        if (abs(down.position.x - capX) > grabSlopPx) {
+                            val tapFrac = ((down.position.x - pad) / travel).coerceIn(0f, 1f)
+                            val detent = (tapFrac * 2f).roundToInt().coerceIn(0, 2)
+                            if (detent != latestIdx) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                latestSelect(buses[detent])
+                            }
+                            return@awaitEachGesture
+                        }
+                        down.consume()
+                        dragPos = startFrac; dragging = true
+                        var lastDetent = latestIdx
+                        try {
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!ch.pressed) break
+                                ch.consume()
+                                val nextFrac = ((ch.position.x - pad) / travel).coerceIn(0f, 1f)
+                                dragPos = nextFrac
+                                val detent = (nextFrac * 2f).roundToInt().coerceIn(0, 2)
+                                if (detent != lastDetent) {
+                                    lastDetent = detent
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            }
+                            val finalDetent = (dragPos * 2f).roundToInt().coerceIn(0, 2)
+                            if (finalDetent != latestIdx) latestSelect(buses[finalDetent])
+                        } finally { dragging = false }
+                    }
+                }
+            ) {
+                val cy = size.height / 2f
+                val pad = railPadDp.toPx()
+                val travel = (size.width - 2f * pad).coerceAtLeast(1f)
+                val grooveH = 6.dp.toPx()
+                val grooveR = CornerRadius(2.dp.toPx())
+                drawRoundRect(cs.surfaceContainerLowest, Offset(0f, cy - grooveH / 2f), Size(size.width, grooveH), grooveR)
+                drawRoundRect(cs.outlineVariant, Offset(0f, cy - grooveH / 2f), Size(size.width, grooveH), grooveR, style = Stroke(1.dp.toPx()))
+                for (d in 0..2) {
+                    val dx = pad + (d / 2f) * travel
+                    val a = if (d == visualIdx) 0.9f else 0.45f
+                    drawLine(cs.outline.copy(alpha = a), Offset(dx, cy - grooveH / 2f - 3.dp.toPx()), Offset(dx, cy - grooveH / 2f - 1.dp.toPx()), strokeWidth = 1.dp.toPx())
+                    drawLine(cs.outline.copy(alpha = a), Offset(dx, cy + grooveH / 2f + 1.dp.toPx()), Offset(dx, cy + grooveH / 2f + 3.dp.toPx()), strokeWidth = 1.dp.toPx())
+                }
+                val capW = 28.dp.toPx()
+                val capH = (if (dragging) 15.dp else 13.dp).toPx()
+                val cx = pad + pos * travel
+                drawRoundRect(capBody, Offset(cx - capW / 2f, cy - capH / 2f), Size(capW, capH), CornerRadius(2.dp.toPx()))
+                drawLine(capIndex, Offset(cx, cy - capH / 2f + 2.5.dp.toPx()), Offset(cx, cy + capH / 2f - 2.5.dp.toPx()), strokeWidth = 2.dp.toPx())
             }
         }
-        val capBody = if (poweredOn) cs.onSurface else cs.onSurface.copy(alpha = 0.65f)
-        val capIndex = when { !poweredOn -> cs.surfaceContainerLowest; playing -> cs.primary; else -> standby }
-        Canvas(
-            Modifier.fillMaxWidth().height(34.dp).pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    val pad = railPadDp.toPx()
-                    val travel = (size.width - 2f * pad).coerceAtLeast(1f)
-                    val startFrac = latestIdx / 2f
-                    if (abs(down.position.x - (pad + startFrac * travel)) > grabSlopPx) return@awaitEachGesture
-                    down.consume()
-                    dragPos = startFrac; dragging = true
-                    var lastDetent = latestIdx
-                    try {
-                        while (true) {
-                            val ev = awaitPointerEvent()
-                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!ch.pressed) break
-                            ch.consume()
-                            val nextFrac = ((ch.position.x - pad) / travel).coerceIn(0f, 1f)
-                            dragPos = nextFrac
-                            val detent = (nextFrac * 2f).roundToInt().coerceIn(0, 2)
-                            if (detent != lastDetent) { lastDetent = detent; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-                        }
-                        val finalDetent = (dragPos * 2f).roundToInt().coerceIn(0, 2)
-                        if (finalDetent != latestIdx) latestSelect(buses[finalDetent])
-                    } finally { dragging = false }
-                }
-            }
+
+        Row(
+            Modifier.weight(0.53f).height(52.dp).clip(deckShape)
+                .background(cs.surfaceContainerLowest)
+                .indication(displayInteraction, LocalIndication.current)
+                .border(1.dp, cs.outlineVariant.copy(alpha = 0.8f), deckShape)
+                .clickable(
+                    interactionSource = displayInteraction,
+                    indication = null,
+                    role = androidx.compose.ui.semantics.Role.Button,
+                    onClickLabel = Txt.s(R.string.ui_cambiar_de_altavoz),
+                    onClick = onOpenDevice,
+                )
+                .padding(horizontal = 9.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "$modeTag: $deviceLabel" },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val cy = size.height / 2f
-            val pad = railPadDp.toPx()
-            val travel = (size.width - 2f * pad).coerceAtLeast(1f)
-            val grooveH = 14.dp.toPx()
-            val grooveR = CornerRadius(3.dp.toPx())
-            drawRoundRect(cs.surfaceContainerLowest, Offset(0f, cy - grooveH / 2f), Size(size.width, grooveH), grooveR)
-            drawRoundRect(cs.outlineVariant, Offset(0f, cy - grooveH / 2f), Size(size.width, grooveH), grooveR, style = Stroke(1.dp.toPx()))
-            for (d in 0..2) {
-                val dx = pad + (d / 2f) * travel
-                val alpha = if (d == visualIdx) 0.9f else 0.45f
-                drawLine(cs.outline.copy(alpha = alpha), Offset(dx, cy - grooveH / 2f - 4.dp.toPx()), Offset(dx, cy - grooveH / 2f - 1.dp.toPx()), strokeWidth = 1.dp.toPx())
-                drawLine(cs.outline.copy(alpha = alpha), Offset(dx, cy + grooveH / 2f + 1.dp.toPx()), Offset(dx, cy + grooveH / 2f + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
-            }
-            val capW = 46.dp.toPx()
-            val capH = (if (dragging) 20.dp else 18.dp).toPx()
-            val cx = pad + pos * travel
-            drawRoundRect(capBody, Offset(cx - capW / 2f, cy - capH / 2f), Size(capW, capH), CornerRadius(2.dp.toPx()))
-            drawLine(capIndex, Offset(cx, cy - capH / 2f + 3.dp.toPx()), Offset(cx, cy + capH / 2f - 3.dp.toPx()), strokeWidth = 2.dp.toPx())
+            Box(Modifier.size(6.dp).clip(RoundedCornerShape(1.dp)).background(if (pilotLit) cs.primary else cs.outlineVariant.copy(alpha = 0.45f)))
+            Spacer(Modifier.width(7.dp))
+            Text(
+                modeTag,
+                style = MaterialTheme.typography.labelSmall.merge(Readout).copy(
+                    fontSize = TextUnit(8.5f, TextUnitType.Sp),
+                    letterSpacing = TextUnit(0.06f, TextUnitType.Em),
+                ),
+                color = cs.onSurfaceVariant.copy(alpha = if (poweredOn) 0.9f else 0.5f),
+                maxLines = 1,
+                modifier = Modifier.border(1.dp, cs.outlineVariant.copy(alpha = 0.7f), RoundedCornerShape(2.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(
+                deviceLabel,
+                style = MaterialTheme.typography.labelMedium.merge(Readout),
+                color = cs.onSurface.copy(alpha = if (poweredOn) 1f else 0.5f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.weight(1f).then(if (!reduce && poweredOn) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 3_000, velocity = 28.dp) else Modifier),
+            )
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = cs.onSurfaceVariant.copy(alpha = if (poweredOn) 0.8f else 0.45f), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -340,14 +447,30 @@ fun DrawScope.drawPilotScale(fraction: Float, top: Float, lit: Color, warn: Colo
  * 1 dp. Activa: un cuadradito encendido en [activeColor] delante del rótulo. Área táctil de 48 dp.
  */
 @Composable
-fun PanelKey(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false,
-             activeColor: Color = MaterialTheme.colorScheme.onSurface, enabled: Boolean = true, description: String? = null) {
+fun PanelKey(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    activeColor: Color = MaterialTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
+    description: String? = null,
+    hasPilot: Boolean = true,
+    fixedWidth: Dp? = null,
+    trailingChevron: Boolean = false,
+) {
     val cs = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     val ink = if (enabled) cs.onSurface else cs.onSurface.copy(alpha = 0.38f)
+    val borderCol = when {
+        !enabled -> cs.outlineVariant.copy(alpha = 0.55f)
+        active -> activeColor
+        else -> cs.outline
+    }
     Box(
         modifier
             .height(48.dp)
-            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 if (description != null) contentDescription = description
                 if (active) stateDescription = io.github.soundtouchradio.ui.Txt.s(io.github.soundtouchradio.R.string.ui_tecla_activa)
@@ -356,14 +479,30 @@ fun PanelKey(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
     ) {
         Row(
             Modifier
-                .border(1.dp, if (enabled) cs.outline else cs.outlineVariant, RoundedCornerShape(3.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .then(if (fixedWidth != null) Modifier.width(fixedWidth) else Modifier)
+                .clip(KeyShape)
+                .indication(interaction, LocalIndication.current)
+                .background(if (active && enabled) activeColor.copy(alpha = 0.12f) else Color.Transparent)
+                .border(1.dp, borderCol, KeyShape)
+                .padding(horizontal = if (fixedWidth != null) 8.dp else 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
-            Box(Modifier.size(5.dp).background(if (active && enabled) activeColor else cs.outlineVariant.copy(alpha = 0.45f)))
-            Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium.merge(Readout).copy(letterSpacing = TextUnit(0.08f, TextUnitType.Em)),
-                color = if (active && enabled) activeColor else ink, maxLines = 1)
+            if (hasPilot) {
+                Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(if (active && enabled) activeColor else cs.outlineVariant.copy(alpha = 0.45f)))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium.merge(Readout).copy(letterSpacing = TextUnit(0.08f, TextUnitType.Em)),
+                color = if (active && enabled) activeColor else ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (trailingChevron) {
+                Spacer(Modifier.width(2.dp))
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = if (active && enabled) activeColor else ink, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }

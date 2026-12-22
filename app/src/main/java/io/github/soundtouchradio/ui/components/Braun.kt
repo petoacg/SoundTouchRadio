@@ -12,8 +12,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
@@ -118,8 +121,7 @@ fun SpeakerGrille(volume: Int?, mode: GrilleMode, description: String, modifier:
                 GrilleMode.PLAYING -> if (on) cs.primary.copy(alpha = pulse) else cs.outlineVariant
                 GrilleMode.LOADING -> if (sweepRow) cs.primary.copy(alpha = 0.7f) else cs.outlineVariant
                 GrilleMode.ERROR -> cs.outlineVariant
-                GrilleMode.STANDBY -> if (on) standby else cs.outlineVariant
-                GrilleMode.IDLE -> if (on) cs.onSurfaceVariant.copy(alpha = 0.55f) else cs.outlineVariant
+                GrilleMode.STANDBY, GrilleMode.IDLE -> if (on) cs.onSurfaceVariant.copy(alpha = 0.44f) else cs.outlineVariant.copy(alpha = 0.45f)
             }
             drawCircle(color, r, center)
             if (mode == GrilleMode.ERROR) drawCircle(cs.error, r, center, style = Stroke(width = 1.5f.dp.toPx()))
@@ -160,8 +162,8 @@ fun PresetKey(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
+            // Muescas estrictamente binarias (1.22.0): verdes hasta el volumen al sonar; apagadas en cualquier otro estado.
             if (playing && enabled) SegmentRing(level ?: 0, Modifier.size(70.dp))
-            else if (tuned && enabled) Box(Modifier.size(64.dp).border(1.75.dp, standby, CircleShape))
             Box(
                 Modifier
                     .size(54.dp)
@@ -173,15 +175,15 @@ fun PresetKey(
                 Text(
                     "$number",
                     style = MaterialTheme.typography.titleMedium.merge(io.github.soundtouchradio.ui.theme.Readout),
-                    color = when { !enabled -> cs.onSurfaceVariant; tuned && !playing -> standby; filled -> cs.onSecondaryContainer; else -> cs.onSurfaceVariant },
+                    color = when { !enabled -> cs.onSurfaceVariant; filled -> cs.onSecondaryContainer; else -> cs.onSurfaceVariant },
                 )
             }
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            // Libre: sin etiqueta. El contorno ya dice «libre»; la descripción accesible explica cómo asignarla.
+            // Libre: sin etiqueta. Nombres siempre en tinta neutra (1.22.0): solo los pilotos expresan estado.
             label ?: "",
-            color = when { !enabled -> cs.onSurfaceVariant; tuned && !playing -> standby; filled -> cs.onSurface; else -> cs.onSurfaceVariant },
+            color = when { !enabled -> cs.onSurfaceVariant; filled -> cs.onSurface; else -> cs.onSurfaceVariant },
             // Siempre dos líneas reservadas: las teclas de la fila siguiente quedan alineadas (1.9.0).
             maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             lineHeight = MaterialTheme.typography.labelSmall.fontSize * 1.15f,
@@ -228,23 +230,25 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) = PanelLabel(text,
 @Composable
 fun PowerButton(on: Boolean?, pending: Boolean, speakerName: String, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    val standby = standbyColor()
+    val mainsOff = mainsStandbyColor()
     val isOn = on == true
+    val interaction = remember { MutableInteractionSource() }
     val desc = if (isOn) Txt.s(R.string.ui_apagar_dispositivo, speakerName) else Txt.s(R.string.ui_encender_dispositivo, speakerName)
     val state = when { pending -> Txt.s(R.string.ui_cambiando); on == true -> Txt.s(R.string.ui_encendido); on == false -> Txt.s(R.string.ui_apagado); else -> Txt.s(R.string.ui_estado_desconocido) }
     val borderColor = when { isOn -> cs.primary; on == false && !pending -> cs.outline; else -> cs.outlineVariant }
-    val pilotColor = when { isOn -> cs.primary; on == false -> standby; else -> cs.outlineVariant.copy(alpha = 0.45f) }
+    val pilotColor = when { isOn -> cs.primary; on == false -> mainsOff; else -> cs.outlineVariant.copy(alpha = 0.45f) }
     val iconTint = when { isOn -> cs.primary; on == false && !pending -> cs.onSurface; else -> cs.onSurfaceVariant }
     Box(
         modifier.height(48.dp)
-            .clickable(enabled = !pending, role = Role.Button, onClick = { onToggle(!isOn) })
+            .clickable(interactionSource = interaction, indication = null, enabled = !pending, role = Role.Button, onClick = { onToggle(!isOn) })
             .semantics(mergeDescendants = true) { contentDescription = desc; stateDescription = state },
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.clip(RoundedCornerShape(4.dp))
+            Modifier.clip(KeyShape)
+                .indication(interaction, LocalIndication.current)
                 .background(if (isOn) cs.primary.copy(alpha = 0.14f) else Color.Transparent)
-                .border(1.dp, borderColor, RoundedCornerShape(4.dp))
+                .border(1.dp, borderColor, KeyShape)
                 .padding(horizontal = 9.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

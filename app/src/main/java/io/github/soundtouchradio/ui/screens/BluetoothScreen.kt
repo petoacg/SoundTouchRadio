@@ -85,6 +85,8 @@ fun BluetoothScreen(
     val cs = MaterialTheme.colorScheme
     val lifecycleOwner = LocalLifecycleOwner.current
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val currentBus by vm.outputBus.collectAsStateWithLifecycle()
+    val spState by vm.speakerState.collectAsStateWithLifecycle()
 
     var hasConnect by remember { mutableStateOf(BluetoothAudio.hasConnectPermission(ctx)) }
     var hasScan by remember { mutableStateOf(BluetoothAudio.hasScanPermission(ctx)) }
@@ -186,19 +188,22 @@ fun BluetoothScreen(
                     }
                 },
                 actions = {
-                    if (hasConnect && hasScan && btEnabled) {
-                        PanelKey(
-                            Txt.s(R.string.ui_tecla_scan),
-                            onClick = { if (scanning) { BluetoothAudio.stopDiscovery(ctx); scanning = false } else startScan() },
-                            active = scanning,
-                            activeColor = cs.primary,
-                            description = Txt.s(R.string.ui_bt_buscar_cercanos),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                    }
+                    PanelKey(
+                        Txt.s(R.string.ui_tecla_scan),
+                        onClick = { if (scanning) { BluetoothAudio.stopDiscovery(ctx); scanning = false } else startScan() },
+                        active = scanning,
+                        activeColor = cs.primary,
+                        enabled = hasConnect && hasScan && btEnabled,
+                        hasPilot = true,
+                        fixedWidth = 76.dp,
+                        description = Txt.s(R.string.ui_bt_buscar_cercanos),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     PanelKey(
                         Txt.s(R.string.ui_tecla_bt_ajustes),
                         onClick = { BluetoothAudio.openSystemSettings(ctx) },
+                        hasPilot = false,
+                        fixedWidth = 92.dp,
                         description = Txt.s(R.string.ui_bt_abrir_ajustes),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -273,19 +278,23 @@ fun BluetoothScreen(
                 paired.forEach { dev ->
                     val isPreferred = settings.preferredBtAddress?.equals(dev.address, ignoreCase = true) == true ||
                         settings.preferredBtName?.equals(dev.name, ignoreCase = true) == true
+                    val isActiveOnBus = dev.connected && currentBus == io.github.soundtouchradio.data.OutputBus.BLUETOOTH &&
+                        (isPreferred || (settings.preferredBtAddress == null && settings.preferredBtName == null &&
+                            (spState.btDeviceName == null || spState.btDeviceName.equals(dev.name, ignoreCase = true))))
+                    val toggleDevice = {
+                        if (dev.connected) {
+                            if (isActiveOnBus) vm.deactivateBluetooth()
+                            else vm.selectBluetoothDevice(dev.address, dev.name)
+                        } else {
+                            BluetoothAudio.openSystemSettings(ctx)
+                        }
+                    }
                     val sub = buildList {
-                        add(if (dev.connected) Txt.s(R.string.ui_conectado) else Txt.s(R.string.ui_bt_desconectado))
+                        add(if (dev.connected) Txt.s(R.string.ui_bt_conectado) else Txt.s(R.string.ui_bt_desconectado))
                         if (!dev.address.startsWith("connected-")) add(dev.address)
                     }
                     ListItem(
-                        modifier = Modifier.clickable {
-                            if (dev.connected) {
-                                vm.selectBluetoothDevice(dev.address, dev.name)
-                                onBack()
-                            } else {
-                                BluetoothAudio.openSystemSettings(ctx)
-                            }
-                        },
+                        modifier = Modifier.clickable(onClick = toggleDevice),
                         colors = ListItemDefaults.colors(containerColor = cs.surface),
                         leadingContent = {
                             PilotLight(
@@ -306,22 +315,21 @@ fun BluetoothScreen(
                         },
                         trailingContent = {
                             if (dev.connected) {
-                                if (isPreferred) {
-                                    PanelKey(
-                                        Txt.s(R.string.ui_bt_activo),
-                                        onClick = { vm.selectBluetoothDevice(dev.address, dev.name); onBack() },
-                                        active = true,
-                                        activeColor = cs.primary,
-                                    )
-                                } else {
-                                    OutlinedButton(onClick = { vm.selectBluetoothDevice(dev.address, dev.name); onBack() }) {
-                                        Text(Txt.s(R.string.ui_bt_usar).uppercase())
-                                    }
-                                }
+                                PanelKey(
+                                    label = if (isActiveOnBus) Txt.s(R.string.ui_bt_activo) else Txt.s(R.string.ui_bt_usar).uppercase(),
+                                    onClick = toggleDevice,
+                                    active = isActiveOnBus,
+                                    activeColor = cs.primary,
+                                    hasPilot = true,
+                                    fixedWidth = 112.dp,
+                                )
                             } else {
-                                OutlinedButton(onClick = { BluetoothAudio.openSystemSettings(ctx) }) {
-                                    Text(Txt.s(R.string.ui_bt_conectar).uppercase())
-                                }
+                                PanelKey(
+                                    label = Txt.s(R.string.ui_bt_conectar).uppercase(),
+                                    onClick = { BluetoothAudio.openSystemSettings(ctx) },
+                                    hasPilot = false,
+                                    fixedWidth = 112.dp,
+                                )
                             }
                         },
                     )
@@ -365,15 +373,18 @@ fun BluetoothScreen(
                             headlineContent = { Text(dev.name) },
                             supportingContent = { Text(dev.address, style = MaterialTheme.typography.bodySmall.merge(Tabular)) },
                             trailingContent = {
-                                OutlinedButton(onClick = {
-                                    if (BluetoothAudio.pair(ctx, dev.address)) {
-                                        vm.notify(Txt.s(R.string.ui_bt_emparejando, dev.name))
-                                    } else {
-                                        BluetoothAudio.openSystemSettings(ctx)
-                                    }
-                                }) {
-                                    Text(Txt.s(R.string.ui_bt_emparejar).uppercase())
-                                }
+                                PanelKey(
+                                    label = Txt.s(R.string.ui_bt_emparejar).uppercase(),
+                                    onClick = {
+                                        if (BluetoothAudio.pair(ctx, dev.address)) {
+                                            vm.notify(Txt.s(R.string.ui_bt_emparejando, dev.name))
+                                        } else {
+                                            BluetoothAudio.openSystemSettings(ctx)
+                                        }
+                                    },
+                                    hasPilot = false,
+                                    fixedWidth = 112.dp,
+                                )
                             },
                         )
                     }

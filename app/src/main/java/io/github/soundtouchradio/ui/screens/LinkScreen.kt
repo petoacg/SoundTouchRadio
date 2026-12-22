@@ -88,9 +88,11 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
                 navigationIcon = { if (canGoBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, Txt.s(R.string.ui_volver)) } },
                 actions = {
                     // Teclas rotuladas en lugar de los dibujos de refrescar e información (1.15.0).
-                    io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_tecla_scan), onClick = vm::scan, enabled = !disc.scanning,
+                    io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_tecla_scan), onClick = vm::scan, active = disc.scanning,
+                        activeColor = cs.primary, enabled = !disc.scanning, hasPilot = true, fixedWidth = 76.dp,
                         description = Txt.s(R.string.ui_buscar_de_nuevo))
                     io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_tecla_diag), onClick = onDiagnostics,
+                        hasPilot = false, fixedWidth = 72.dp,
                         description = Txt.s(R.string.ui_diagnostico_3), modifier = Modifier.padding(start = 6.dp, end = 8.dp))
                 },
             )
@@ -123,8 +125,11 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
                     supportingContent = { Text(io.github.soundtouchradio.ui.components.readoutJoin(listOfNotNull(c.host, Linker.viaLabel(c.via),
                         if (c.host in linkedHosts) Txt.s(R.string.ui_vinculado_etiqueta) else null)), style = MaterialTheme.typography.bodySmall.merge(Tabular)) },
                     // Tecla con contorno, como «Comprobar» por IP (1.18.0).
-                    trailingContent = { OutlinedButton(onClick = { manual = false; vm.checkCandidate(c) }) {
-                        Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_comprobar)).uppercase()) } },
+                    trailingContent = { io.github.soundtouchradio.ui.components.PanelKey(
+                        Txt.s(R.string.ui_comprobar).uppercase(),
+                        onClick = { manual = false; vm.checkCandidate(c) },
+                        hasPilot = false, fixedWidth = 112.dp,
+                    ) },
                 )
             }
             if (!disc.scanning && disc.scannedOnce && disc.candidates.isEmpty()) {
@@ -158,7 +163,11 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(12.dp))
-                OutlinedButton(onClick = { manual = true; ipError = vm.checkManualIp(ip) }, modifier = Modifier.padding(top = 8.dp)) { Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_comprobar_2)).uppercase()) }
+                io.github.soundtouchradio.ui.components.PanelKey(
+                    Txt.s(R.string.ui_comprobar_2).uppercase(),
+                    onClick = { manual = true; ipError = vm.checkManualIp(ip) },
+                    hasPilot = false, fixedWidth = 112.dp, modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             SectionTitle(Txt.s(R.string.ui_altavoz_recien_reseteado))

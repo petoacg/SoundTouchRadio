@@ -66,6 +66,7 @@ fun SpeakerSheet(
     val settings by vm.settings.collectAsStateWithLifecycle()
     val zone by vm.zone.collectAsStateWithLifecycle()
     val bus by vm.outputBus.collectAsStateWithLifecycle()
+    val poweredOn by vm.poweredOn.collectAsStateWithLifecycle()
     val st by vm.speakerState.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), contentWindowInsets = { NoSheetInsets }) {
@@ -77,7 +78,7 @@ fun SpeakerSheet(
             ListItem(
                 modifier = Modifier.selectable(selected = bus == OutputBus.PHONE, role = Role.RadioButton) { vm.selectBus(OutputBus.PHONE); onDismiss() },
                 colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
-                leadingContent = { RadioButton(selected = bus == OutputBus.PHONE, onClick = null) },
+                leadingContent = { RadioButton(selected = poweredOn && bus == OutputBus.PHONE, onClick = null) },
                 headlineContent = { Text(Txt.s(R.string.ui_este_movil)) },
                 supportingContent = { Text(if (bus == OutputBus.PHONE) st.phoneOutput ?: Txt.s(R.string.ui_salida_altavoz_movil) else Txt.s(R.string.ui_salida_movil_detalle)) },
             )
@@ -86,11 +87,11 @@ fun SpeakerSheet(
             ListItem(
                 modifier = Modifier.selectable(selected = bus == OutputBus.BLUETOOTH, role = Role.RadioButton) { vm.selectBus(OutputBus.BLUETOOTH); onDismiss() },
                 colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
-                leadingContent = { RadioButton(selected = bus == OutputBus.BLUETOOTH, onClick = null) },
+                leadingContent = { RadioButton(selected = poweredOn && bus == OutputBus.BLUETOOTH, onClick = null) },
                 headlineContent = { Text(Txt.s(R.string.ui_bluetooth)) },
                 supportingContent = { Text(st.btDeviceName ?: settings.preferredBtName ?: Txt.s(R.string.ui_bt_sin_dispositivo_corto)) },
                 trailingContent = {
-                    io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_bt_gestionar), onClick = onBluetooth, description = Txt.s(R.string.ui_bluetooth))
+                    io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_bt_gestionar), onClick = onBluetooth, hasPilot = false, fixedWidth = 84.dp, description = Txt.s(R.string.ui_bluetooth))
                 },
             )
 
@@ -99,11 +100,11 @@ fun SpeakerSheet(
                 ListItem(
                     modifier = Modifier.selectable(selected = bus == OutputBus.WIFI && s.id == active?.id, role = Role.RadioButton) { vm.selectSpeaker(s.id); onDismiss() },
                     colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
-                    leadingContent = { RadioButton(selected = bus == OutputBus.WIFI && s.id == active?.id, onClick = null) },
+                    leadingContent = { RadioButton(selected = poweredOn && bus == OutputBus.WIFI && s.id == active?.id, onClick = null) },
                     headlineContent = { Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text("${s.type} · ${s.host}", style = MaterialTheme.typography.bodyMedium.merge(Tabular)) },
                     trailingContent = {
-                        io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_tecla_nombre), onClick = { renaming = s }, description = "Renombrar ${s.name}")
+                        io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_tecla_nombre), onClick = { renaming = s }, hasPilot = false, fixedWidth = 84.dp, description = "Renombrar ${s.name}")
                     },
                 )
             }

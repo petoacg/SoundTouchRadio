@@ -1,8 +1,12 @@
 package io.github.soundtouchradio.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -164,17 +168,28 @@ fun TextButton(
 fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val cs = MaterialTheme.colorScheme
     val ink = if (enabled) cs.onSurface else cs.onSurface.copy(alpha = 0.38f)
-    val touch = if (onCheckedChange != null) Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange) else Modifier
+    val interaction = remember { MutableInteractionSource() }
+    val touch = if (onCheckedChange != null) Modifier.toggleable(
+        value = checked,
+        interactionSource = interaction,
+        indication = null,
+        enabled = enabled,
+        role = Role.Switch,
+        onValueChange = onCheckedChange,
+    ) else Modifier
     Box(modifier.then(touch).height(48.dp), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.border(1.dp, if (enabled) cs.outline else cs.outlineVariant, RoundedCornerShape(3.dp))
+            Modifier
+                .clip(KeyShape)
+                .indication(interaction, LocalIndication.current)
+                .border(1.dp, if (enabled) cs.outline else cs.outlineVariant, KeyShape)
                 .padding(horizontal = 8.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PilotSquare(checked && enabled, color = cs.primary)
             Spacer(Modifier.width(6.dp))
             Text(if (checked) "ON" else "OFF", style = engravedStyle(), color = if (checked && enabled) cs.primary else ink,
-                modifier = Modifier.width(24.dp), maxLines = 1)
+                modifier = Modifier.width(32.dp), maxLines = 1)
         }
     }
 }
@@ -228,15 +243,20 @@ fun Disclosure(label: String, expanded: Boolean, onToggle: () -> Unit, modifier:
  */
 @Composable
 fun AddKey(onClick: () -> Unit, description: String, modifier: Modifier = Modifier) {
-    // Tinta (1.19.0): es una acción, no un estado; el ámbar queda para la espera.
-    val amber = MaterialTheme.colorScheme.onSurface
+    val ink = MaterialTheme.colorScheme.onSurface
+    val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+        modifier.size(48.dp)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClickLabel = description, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(30.dp).border(1.dp, MaterialTheme.colorScheme.outline, KeyShape), contentAlignment = Alignment.Center) {
-            Text("+", style = MaterialTheme.typography.titleMedium.merge(Readout), color = amber)
+        Box(
+            Modifier.size(30.dp).clip(KeyShape).indication(interaction, LocalIndication.current)
+                .border(1.dp, MaterialTheme.colorScheme.outline, KeyShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("+", style = MaterialTheme.typography.titleMedium.merge(Readout), color = ink)
         }
     }
 }

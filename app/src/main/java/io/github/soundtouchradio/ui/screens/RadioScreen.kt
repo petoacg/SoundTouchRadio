@@ -80,7 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.soundtouchradio.data.OutputBus
 import io.github.soundtouchradio.data.Station
 import androidx.compose.ui.draw.alpha
-import io.github.soundtouchradio.ui.components.OutputSlideSwitch
+import io.github.soundtouchradio.ui.components.OutputDeck
 import io.github.soundtouchradio.player.Phase
 import io.github.soundtouchradio.playlist.UrlRules
 import io.github.soundtouchradio.ui.AppViewModel
@@ -189,6 +189,7 @@ fun RadioScreen(
                 canPlay = stations.isNotEmpty() || state.resolved != null,
                 onVolumeStep = vm::stepVolume,
                 onEq = { showEq = true },
+                eqActive = (notifSettings.eq[state.phoneOutputKey ?: phoneName]?.preset ?: io.github.soundtouchradio.player.EqPlan.NEUTRO) != io.github.soundtouchradio.player.EqPlan.NEUTRO,
                 onFix = { a ->
                     when (a) {
                         FixAction.TRY_HTTP -> vm.tryHttpVariant(state.stationId)
@@ -256,14 +257,31 @@ fun RadioScreen(
                 }
             }
         }
-                // Selector físico de salida de 3 posiciones (1.21.0): siempre accesible, incluso con el equipo apagado.
-                OutputSlideSwitch(
+                // Módulo unificado de salida + visor fijo estilo equipo de los 80 (1.22.0).
+                val deckReady = when (outputBus) {
+                    OutputBus.PHONE -> true
+                    OutputBus.BLUETOOTH -> state.btConnected
+                    OutputBus.WIFI -> speaker != null && state.phase !is Phase.Unreachable
+                }
+                val deckLabel = when (outputBus) {
+                    OutputBus.PHONE -> state.phoneOutput ?: phoneName
+                    OutputBus.BLUETOOTH -> state.btDeviceName ?: Txt.s(R.string.ui_bt_sin_corto)
+                    OutputBus.WIFI -> speaker?.name ?: Txt.s(R.string.ui_bus_sin_wifi_corto)
+                }
+                OutputDeck(
                     selected = outputBus,
                     poweredOn = poweredOn,
                     playing = poweredOn && state.phase is Phase.Playing,
-                    btConnected = state.btConnected,
-                    wifiLinked = speaker != null,
+                    deviceReady = deckReady,
+                    deviceLabel = deckLabel,
                     onSelect = { bus -> vm.selectBus(bus) },
+                    onOpenDevice = {
+                        when {
+                            outputBus == OutputBus.BLUETOOTH -> onBluetooth()
+                            outputBus == OutputBus.WIFI && speaker == null -> onLink()
+                            else -> showSpeakers = true
+                        }
+                    },
                 )
                 io.github.soundtouchradio.ui.components.PanelLabel(
                     Txt.s(R.string.ui_presets),
@@ -322,7 +340,6 @@ fun RadioScreen(
                         st.id == playingId -> Pilot.ON
                         st.id == state.stationId && (state.phase.isBusy || state.phase is Phase.Buffering) -> Pilot.BUSY
                         st.id == state.stationId && state.phase is Phase.Failed -> Pilot.ERROR
-                        playingId == null && st.id == tunedId -> Pilot.STANDBY
                         else -> null
                     },
                     enabled = poweredOn,
@@ -364,27 +381,7 @@ fun RadioScreen(
                             else vm.setPower(nextOn)
                         },
                     )
-                    Spacer(Modifier.width(8.dp))
-                    val chipLabel = when (outputBus) {
-                        OutputBus.PHONE -> state.phoneOutput ?: phoneName
-                        OutputBus.BLUETOOTH -> state.btDeviceName ?: Txt.s(R.string.ui_bt_sin_corto)
-                        OutputBus.WIFI -> speaker?.name ?: Txt.s(R.string.ui_elegir_altavoz)
-                    }
-                    AssistChip(
-                        onClick = { if (outputBus == OutputBus.BLUETOOTH) onBluetooth() else showSpeakers = true },
-                        label = { Text(chipLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 126.dp)) },
-                        leadingIcon = {
-                            PilotLight(when {
-                                !poweredOn -> Pilot.OFF
-                                state.phase is Phase.Playing -> Pilot.ON
-                                outputBus == OutputBus.WIFI && speaker == null -> Pilot.OFF
-                                outputBus == OutputBus.WIFI && (state.phase is Phase.Failed || state.phase is Phase.Unreachable) -> Pilot.ERROR
-                                outputBus == OutputBus.BLUETOOTH && !state.btConnected -> Pilot.WARN
-                                else -> Pilot.STANDBY
-                            }, size = 8.dp)
-                        },
-                        trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = Txt.s(R.string.ui_cambiar_de_altavoz), Modifier.height(AssistChipDefaults.IconSize)) },
-                    )
+                    Spacer(Modifier.width(4.dp))
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = Txt.s(R.string.ui_mas_opciones)) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -489,11 +486,7 @@ internal fun StationRow(
                 Box(Modifier.width(20.dp), contentAlignment = Alignment.CenterEnd) {
                     if (presetNumbers.isNotEmpty()) Text("${presetNumbers.first()}",
                         style = MaterialTheme.typography.labelLarge.merge(io.github.soundtouchradio.ui.theme.Readout),
-                        color = when (pilot) {
-                            Pilot.ON -> cs.onSurface
-                            Pilot.STANDBY -> io.github.soundtouchradio.ui.components.standbyColor()
-                            else -> cs.onSurfaceVariant
-                        })
+                        color = if (pilot == Pilot.ON) cs.onSurface else cs.onSurfaceVariant)
                 }
             }
         },

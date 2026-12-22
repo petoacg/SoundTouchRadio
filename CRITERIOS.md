@@ -88,6 +88,17 @@ Cuando la salida activa es `MÓVIL` o `BT`, la aplicación no sondea la red loca
 
 ---
 
+## 6b. Las 4 Normas Universales de coherencia (consolidadas en 1.22.0)
+
+Toda pantalla, menú, hoja y función del aparato responde exactamente a las mismas cuatro leyes:
+
+1. **Geometría fija e inmutable**: ninguna tecla, caja, visor ni filtro cambia de tamaño, anchura ni forma al cambiar el texto o el estado; ningún mando aparece o desaparece empujando la pantalla; toda pulsación visual queda estrictamente recortada dentro de su rectángulo de `4 dp`. Solo los visores RDS desplazan texto horizontalmente dentro de una ventana de tamaño constante.
+2. **Solo los pilotos hablan**: los nombres de emisoras, números de preset, números de canal y nombres de dispositivo van siempre en tinta neutra. Las muescas del preset son estrictamente binarias (verdes hasta el volumen al sonar; apagadas en cualquier otro estado, sin círculos sustitutos). Solo las teclas con estado real llevan cuadrado de piloto; las acciones puras (`AJUSTES`, `BT`, `NOMBRE`, `CLR`, `DIAG`, `PROBAR`, `COMPROBAR`, `CONECTAR`, `EMPAREJAR`) van limpias sin piloto falso.
+3. **Cuatro colores semánticos estrictos**: **verde piloto Braun** = encendido / conectado / sonando / activo confirmado; **marfil / blanco cálido tenue** = exclusivo testigo de red eléctrica en `⏻` apagado; **gris suave neutro** = apagado y estado detenido/pausa en rejilla y barra de volumen; **ámbar** = solo avisos (`MUTE`, `DATOS`, `https`) y piloto `ESPERA`; **rojo** = solo errores. Con `⏻` apagado, ningún piloto de salida puede lucir verde en ninguna pantalla ni hoja.
+4. **Continuidad analógica**: todo interruptor que entra también sale (`⏻` en las tres salidas; en Bluetooth, volver a pulsar el dispositivo activo lo desactiva y devuelve el audio al móvil).
+
+---
+
 ## 7. Regla de oro para futuras modificaciones
 
 Antes de proponer o añadir cualquier elemento, conviene hacerse cuatro preguntas:

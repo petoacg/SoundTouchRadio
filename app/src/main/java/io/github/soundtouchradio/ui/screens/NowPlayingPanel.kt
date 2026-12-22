@@ -112,6 +112,7 @@ fun NowPlayingPanel(
     canPlay: Boolean = true,
     onVolumeStep: (Int) -> Unit = {},
     onEq: () -> Unit = {},
+    eqActive: Boolean = false,
     sleep: SleepState? = null,
     onSleep: () -> Unit = {},
     docked: Boolean = true,
@@ -127,15 +128,12 @@ fun NowPlayingPanel(
     val missingBt = outputBus == OutputBus.BLUETOOTH && !state.btConnected
 
     Column(modifier.fillMaxWidth()) {
-    val hasBanner = missingWifi || missingBt || (poweredOn && (
+    // Geometría fija (1.22.0): sin tira saltarina por falta de BT/Wi-Fi (ya lo indica el visor fijo OutputDeck).
+    val hasBanner = poweredOn && (
         (phase is Phase.Playing && StreamWarning.HTTPS in state.resolved?.warnings.orEmpty()) || phase is Phase.Failed || phase is Phase.Unreachable
-    ))
+    )
     if (hasBanner) Column(Modifier.fillMaxWidth().background(cs.surface).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp)) {
-        if (missingWifi) {
-            NoticeStrip(Txt.s(R.string.ui_sin_altavoz_wifi_corto), Txt.s(R.string.ui_vincular).uppercase(), onLink)
-        } else if (missingBt) {
-            NoticeStrip(Txt.s(R.string.ui_bt_sin_dispositivo), Txt.s(R.string.ui_bluetooth).uppercase(), onBluetooth)
-        } else if (poweredOn) {
+        if (poweredOn) {
             val warn = state.resolved?.warnings.orEmpty()
             AnimatedVisibility(phase is Phase.Playing && (StreamWarning.HTTPS in warn)) {
                 Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_suena_con_https_si_se), style = MaterialTheme.typography.bodySmall,
@@ -197,7 +195,7 @@ fun NowPlayingPanel(
             phase is Phase.Unreachable -> busFallbackName
             else -> tunedStationName ?: state.stationName ?: busFallbackName
         }
-        val statusColor = when { !poweredOn -> cs.onSurfaceVariant; playing -> cs.primary; failed -> cs.error; busy -> cs.onSurfaceVariant; else -> standby }
+        val statusColor = when { !poweredOn -> cs.onSurfaceVariant; playing -> cs.primary; failed -> cs.error; else -> cs.onSurfaceVariant }
         val tech = state.resolved?.let { r -> listOfNotNull(io.github.soundtouchradio.playlist.UrlRules.codecLabel(r.mime), r.probe?.icyBitrate?.let { "$it\u00A0kbps" }) }.orEmpty()
         val statusParts = if (!poweredOn) listOf(state.powerTarget?.let(Copy::powerLine) ?: Txt.s(R.string.ui_apagado)) else buildList {
             add(state.powerTarget?.let(Copy::powerLine) ?: when {
@@ -220,8 +218,9 @@ fun NowPlayingPanel(
                     Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(cs.surfaceContainerLowest)
                         .border(1.dp, cs.outlineVariant.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 7.dp),
                 ) {
+                    // Nombre de emisora siempre sin pintar (1.22.0): solo los pilotos expresan estado.
                     ReadoutLine(androidx.compose.ui.text.AnnotatedString(title), MaterialTheme.typography.titleMedium,
-                        if (standingBy && tunedStationName != null) standby else cs.onSurface, animate = poweredOn)
+                        cs.onSurface, animate = poweredOn)
                     ReadoutLine(readoutJoin(statusParts), MaterialTheme.typography.labelMedium.merge(io.github.soundtouchradio.ui.theme.Readout), statusColor,
                         Modifier.padding(top = 1.dp).semantics { stateDescription = statusParts.firstOrNull().orEmpty() }, animate = poweredOn)
                     Row(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -253,7 +252,7 @@ fun NowPlayingPanel(
                 val volEnabled = poweredOn && state.volume != null && state.reachable && !missingWifi
                 val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                 VolumeBar(
-                    volume = state.volume ?: 0, pending = state.volumePending, enabled = volEnabled, muted = !poweredOn || state.muted,
+                    volume = state.volume ?: 0, pending = state.volumePending, enabled = volEnabled, onAir = playing, muted = !poweredOn || state.muted,
                     onVolume = { v -> if (v != state.volume) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onVolume(v) } },
                     onStep = onVolumeStep, modifier = Modifier.weight(1f),
                 )
@@ -271,8 +270,8 @@ fun NowPlayingPanel(
             Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PanelKey(Txt.s(R.string.ui_tecla_mute), onMute, active = poweredOn && state.muted, activeColor = cs.tertiary, enabled = canMute,
                     description = if (state.muted) Txt.s(R.string.ui_quitar_silencio) else Txt.s(R.string.ui_silenciar))
-                PanelKey(Txt.s(R.string.ui_tecla_sleep), onSleep, active = poweredOn && sleep != null, enabled = canSleep, description = sleepDesc)
-                PanelKey(Txt.s(R.string.ui_tecla_eq), onEq, enabled = canEq, description = Txt.s(R.string.ui_ecualizador))
+                PanelKey(Txt.s(R.string.ui_tecla_sleep), onSleep, active = poweredOn && sleep != null, activeColor = cs.primary, enabled = canSleep, description = sleepDesc)
+                PanelKey(Txt.s(R.string.ui_tecla_eq), onEq, active = canEq && eqActive, activeColor = cs.primary, enabled = canEq, description = Txt.s(R.string.ui_ecualizador))
             }
         }
     }
@@ -300,7 +299,7 @@ private fun NoticeStrip(text: String, actionLabel: String, onAction: () -> Unit)
  * TalkBack: acciones «subir/bajar un punto»; no hay acción para fijar un valor arbitrario.
  */
 @Composable
-private fun VolumeBar(volume: Int, pending: Boolean, enabled: Boolean, onVolume: (Int) -> Unit, onStep: (Int) -> Unit, modifier: Modifier = Modifier, muted: Boolean = false) {
+private fun VolumeBar(volume: Int, pending: Boolean, enabled: Boolean, onAir: Boolean, onVolume: (Int) -> Unit, onStep: (Int) -> Unit, modifier: Modifier = Modifier, muted: Boolean = false) {
     val cs = MaterialTheme.colorScheme
     val density = androidx.compose.ui.platform.LocalDensity.current
     val slopPx = with(density) { 24.dp.toPx() }
@@ -324,8 +323,13 @@ private fun VolumeBar(volume: Int, pending: Boolean, enabled: Boolean, onVolume:
     val position = anim.value
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val scaleStyle = MaterialTheme.typography.labelSmall.merge(io.github.soundtouchradio.ui.theme.Readout).copy(color = cs.onSurfaceVariant, fontSize = 9.sp)
-    val active = if (enabled) cs.primary else cs.onSurface.copy(alpha = 0.38f)
-    val inactive = if (enabled) cs.surfaceContainerHighest else cs.onSurface.copy(alpha = 0.12f)
+    // En verde solo al sonar (1.22.0); detenida o en pausa, carril y pilotos en gris suave neutro.
+    val litGreen = enabled && onAir && !muted
+    val active = when {
+        litGreen -> cs.primary
+        enabled -> cs.onSurfaceVariant.copy(alpha = 0.45f)
+        else -> cs.onSurface.copy(alpha = 0.30f)
+    }
     androidx.compose.foundation.Canvas(
         modifier.height(56.dp)
             .semantics {
@@ -366,9 +370,9 @@ private fun VolumeBar(volume: Int, pending: Boolean, enabled: Boolean, onVolume:
         // Con MUTE, los pilotos se apagan: el nivel sigue marcado por el capuchón, pero no suena.
         val cy = 22.dp.toPx()
         val ticks = (0..100 step 10).map { io.github.soundtouchradio.player.VolumeCurve.toPosition(it) }
-        drawPilotScale(if (muted) 0f else position, 2.dp.toPx(), active, cs.tertiary, cs.outlineVariant.copy(alpha = 0.4f),
+        drawPilotScale(if (muted) 0f else position, 2.dp.toPx(), active, if (litGreen) cs.tertiary else active, cs.outlineVariant.copy(alpha = 0.4f),
             warnFrom = io.github.soundtouchradio.player.VolumeCurve.toPosition(80))
-        drawFaderRail(position, cy, cs.outlineVariant, if (enabled) active else null, cs.outline, ticks, majors = setOf(0, 5, 10))
+        drawFaderRail(position, cy, cs.outlineVariant, if (enabled && !muted) active else null, cs.outline, ticks, majors = setOf(0, 5, 10))
         val tickTop = cy + 14.dp.toPx()
         for (v in listOf(0, 50, 100)) {
             val tx = io.github.soundtouchradio.player.VolumeCurve.toPosition(v) * size.width
@@ -377,6 +381,6 @@ private fun VolumeBar(volume: Int, pending: Boolean, enabled: Boolean, onVolume:
             drawText(layout, topLeft = androidx.compose.ui.geometry.Offset(lx, tickTop + 8.dp.toPx()))
         }
         val x = (position * size.width).coerceIn(4.dp.toPx(), size.width - 4.dp.toPx())
-        drawFaderCap(x, cy, if (enabled) cs.onSurface else cs.outline, if (enabled) cs.primary else null, pressed = dragging)
+        drawFaderCap(x, cy, if (enabled) cs.onSurface else cs.outline, if (litGreen) cs.primary else null, pressed = dragging)
     }
 }

@@ -711,4 +711,10 @@
     <string name="ui_bt_emparejando">Emparejando con %1$s…</string>
     <string name="ui_bt_emparejado">Dispositivo emparejado.</string>
     <string name="ui_bt_no_se_pudo_buscar">No se pudo iniciar la búsqueda Bluetooth.</string>
+    <string name="ui_bt_conectado">Conectado</string>
+    <string name="ui_bt_desactivado">Bluetooth desactivado: salida al móvil.</string>
+    <string name="ui_bus_tag_movil">INT</string>
+    <string name="ui_bus_sin_wifi_corto">Sin Wi-Fi</string>
+    <string name="ui_tecla_probar">PROBAR</string>
+    <string name="ui_tecla_guardar">GUARDAR</string>
 </resources>

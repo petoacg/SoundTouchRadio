@@ -145,21 +145,29 @@ internal fun SearchContent(
             OutlinedTextField(
                 value = text, onValueChange = { text = it }, singleLine = true,
                 placeholder = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_nombre_de_la_emisora)) },
-                // Sin lupa ni ✕ (1.15.0): la tecla CLR borra, como en los equipos.
-                trailingIcon = { if (text.isNotEmpty()) io.github.soundtouchradio.ui.components.PanelKey("CLR", onClick = { text = ""; run(ui.query.copy(text = "")) },
+                // Geometría fija (1.22.0): tecla CLR siempre presente (atenuada si vacío), sin piloto falso.
+                trailingIcon = { io.github.soundtouchradio.ui.components.PanelKey("CLR", onClick = { text = ""; run(ui.query.copy(text = "")) },
+                    enabled = text.isNotEmpty(), hasPilot = false, fixedWidth = 52.dp,
                     description = Txt.s(R.string.ui_borrar_2), modifier = Modifier.padding(end = 6.dp)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { run(ui.query.copy(text = text)) }),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
-            // Filtros: país (menú), géneros y «Compatibles». Cada cambio vuelve a buscar.
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            // Filtros de frontal con geometría fija (1.22.0): teclas rectangulares de 4 dp con piloto en vez de chips elásticos.
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 var countryMenu by remember { mutableStateOf(false) }
+                val countryLabel = (COUNTRIES.firstOrNull { it.first == ui.query.country }?.second?.let { androidx.compose.ui.res.stringResource(it) } ?: Txt.s(R.string.ui_todo_el_mundo)).uppercase()
                 Box {
-                    FilterChip(selected = ui.query.country != null, onClick = { countryMenu = true },
-                        label = { Text(COUNTRIES.firstOrNull { it.first == ui.query.country }?.second?.let { androidx.compose.ui.res.stringResource(it) } ?: Txt.s(R.string.ui_todo_el_mundo)) },
-                        trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) })
+                    io.github.soundtouchradio.ui.components.PanelKey(
+                        label = countryLabel,
+                        onClick = { countryMenu = true },
+                        active = ui.query.country != null,
+                        activeColor = cs.primary,
+                        hasPilot = true,
+                        fixedWidth = 128.dp,
+                        trailingChevron = true,
+                    )
                     DropdownMenu(expanded = countryMenu, onDismissRequest = { countryMenu = false }) {
                         COUNTRIES.forEach { (code, name) ->
                             DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(name)) }, onClick = { countryMenu = false; run(ui.query.copy(text = text, country = code)) },
@@ -167,12 +175,21 @@ internal fun SearchContent(
                         }
                     }
                 }
-                FilterChip(selected = ui.query.compatibleOnly, label = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_solo_compatibles)) },
-                    leadingIcon = if (ui.query.compatibleOnly) ({ io.github.soundtouchradio.ui.components.SelectedPilot() }) else null,
-                    onClick = { run(ui.query.copy(text = text, compatibleOnly = !ui.query.compatibleOnly)) })
+                io.github.soundtouchradio.ui.components.PanelKey(
+                    label = androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_solo_compatibles).uppercase(),
+                    onClick = { run(ui.query.copy(text = text, compatibleOnly = !ui.query.compatibleOnly)) },
+                    active = ui.query.compatibleOnly,
+                    activeColor = cs.primary,
+                    hasPilot = true,
+                )
                 Genre.entries.forEach { g ->
-                    FilterChip(selected = ui.query.genre == g, label = { Text(androidx.compose.ui.res.stringResource(g.labelRes)) },
-                        onClick = { run(ui.query.copy(text = text, genre = if (ui.query.genre == g) null else g)) })
+                    io.github.soundtouchradio.ui.components.PanelKey(
+                        label = androidx.compose.ui.res.stringResource(g.labelRes).uppercase(),
+                        onClick = { run(ui.query.copy(text = text, genre = if (ui.query.genre == g) null else g)) },
+                        active = ui.query.genre == g,
+                        activeColor = cs.primary,
+                        hasPilot = true,
+                    )
                 }
             }
             HorizontalDivider()
@@ -247,8 +264,22 @@ internal fun SearchContent(
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                                 Text(r.streamUrl, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { onTry(r) }) { Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_probar_en_el_altavoz_2)).uppercase()) }
-                                    Button(onClick = { saving = r }) { Text((if (saved) Txt.s(R.string.ui_poner_en_tecla) else Txt.s(R.string.ui_guardar_4)).uppercase()) }
+                                    io.github.soundtouchradio.ui.components.PanelKey(
+                                        label = Txt.s(R.string.ui_tecla_probar),
+                                        onClick = { onTry(r) },
+                                        hasPilot = false,
+                                        fixedWidth = 96.dp,
+                                        description = Txt.s(R.string.ui_probar_en_el_altavoz_2),
+                                    )
+                                    io.github.soundtouchradio.ui.components.PanelKey(
+                                        label = Txt.s(R.string.ui_tecla_guardar),
+                                        onClick = { saving = r },
+                                        active = saved,
+                                        activeColor = cs.primary,
+                                        hasPilot = true,
+                                        fixedWidth = 116.dp,
+                                        description = if (saved) Txt.s(R.string.ui_poner_en_tecla) else Txt.s(R.string.ui_guardar_4),
+                                    )
                                 }
                             }
                         }

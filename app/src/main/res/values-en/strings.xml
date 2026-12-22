@@ -700,4 +700,10 @@
     <string name="ui_bt_emparejando">Pairing with %1$s…</string>
     <string name="ui_bt_emparejado">Device paired.</string>
     <string name="ui_bt_no_se_pudo_buscar">Could not start Bluetooth scan.</string>
+    <string name="ui_bt_conectado">Connected</string>
+    <string name="ui_bt_desactivado">Bluetooth deactivated: audio routed to phone.</string>
+    <string name="ui_bus_tag_movil">INT</string>
+    <string name="ui_bus_sin_wifi_corto">No Wi-Fi</string>
+    <string name="ui_tecla_probar">TRY</string>
+    <string name="ui_tecla_guardar">SAVE</string>
 </resources>

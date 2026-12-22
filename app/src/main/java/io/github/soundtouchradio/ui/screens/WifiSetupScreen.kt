@@ -445,7 +445,7 @@ private fun ChooseNetwork(ui: WifiSetupUi, onSend: (String, String) -> Unit, onR
                 trailingIcon = {
                     // Tecla rotulada VER / OCULT. en lugar del ojo (1.15.0).
                     io.github.soundtouchradio.ui.components.PanelKey(if (show) Txt.s(R.string.ui_tecla_ocultar) else Txt.s(R.string.ui_tecla_ver),
-                        onClick = { show = !show }, active = show, modifier = Modifier.padding(end = 6.dp),
+                        onClick = { show = !show }, hasPilot = false, fixedWidth = 88.dp, modifier = Modifier.padding(end = 6.dp),
                         description = if (show) Txt.s(R.string.ui_ocultar_contrasena) else Txt.s(R.string.ui_mostrar_contrasena))
                 },
             )

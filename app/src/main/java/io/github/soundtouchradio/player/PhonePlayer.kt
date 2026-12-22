@@ -227,8 +227,18 @@ class PhonePlayer(
         val targetDevice = if (bus == OutputBus.BLUETOOTH) chosenBt else (wired ?: builtin)
         val outName = if (bus == OutputBus.BLUETOOTH) btName?.let(EqPlan::prettyName) else EqPlan.prettyName(phoneName)
         val outKey = if (bus == OutputBus.BLUETOOTH) btName else phoneName
+        val changed = preferredDevice?.id != targetDevice?.id
         preferredDevice = targetDevice
-        if (playerInitialized) runCatching { player.setPreferredAudioDevice(targetDevice) }
+        if (playerInitialized && changed) {
+            runCatching { player.setPreferredAudioDevice(targetDevice) }
+            if (player.isPlaying) {
+                runCatching {
+                    player.pause()
+                    player.setPreferredAudioDevice(targetDevice)
+                    player.play()
+                }
+            }
+        }
         _state.update { it.copy(phoneOutput = outName, phoneOutputKey = outKey, btConnected = chosenBt != null, btDeviceName = btName?.let(EqPlan::prettyName)) }
         applyEq()
     }
