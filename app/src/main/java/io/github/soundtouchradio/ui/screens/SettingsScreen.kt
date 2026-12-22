@@ -23,7 +23,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import io.github.soundtouchradio.ui.components.Switch
 import androidx.compose.material3.Text
@@ -94,7 +93,7 @@ fun SettingsContent(
     onRestoreSeeds: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
+    Scaffold(snackbarHost = { io.github.soundtouchradio.ui.components.BraunSnackbarHost(snackbar) }, topBar = {
         TopAppBar(title = { Text(Txt.s(R.string.ui_ajustes_2)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, Txt.s(R.string.ui_volver)) } })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {

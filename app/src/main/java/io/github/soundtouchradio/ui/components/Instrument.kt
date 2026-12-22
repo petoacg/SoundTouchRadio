@@ -60,6 +60,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -124,13 +130,51 @@ fun Annunciator(label: String, lit: Boolean, color: Color, modifier: Modifier = 
 @Composable
 fun ReadoutLine(text: androidx.compose.ui.text.AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, animate: Boolean = true) {
     val still = rememberReduceMotion() || !animate
-    Text(
-        text, style = style, color = color, maxLines = 1, softWrap = false,
-        overflow = if (still) TextOverflow.Ellipsis else TextOverflow.Clip,
-        modifier = if (still) modifier else modifier.basicMarquee(
-            iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 4_000, velocity = 22.dp,
-        ),
-    )
+    var boxW by remember { mutableStateOf(0) }
+    var textW by remember(text) { mutableStateOf(0) }
+    val scrolls = !still && boxW > 0 && textW > boxW
+    Box(
+        modifier
+            .onSizeChanged { boxW = it.width }
+            .then(
+                if (!scrolls) Modifier else Modifier
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    .drawWithContent {
+                        drawContent()
+                        val fadePx = 8.dp.toPx().coerceAtMost(size.width * 0.12f)
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                1f to Color.Black,
+                                startX = 0f,
+                                endX = fadePx,
+                            ),
+                            size = Size(fadePx, size.height),
+                            blendMode = BlendMode.DstIn,
+                        )
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                0f to Color.Black,
+                                1f to Color.Transparent,
+                                startX = size.width - fadePx,
+                                endX = size.width,
+                            ),
+                            topLeft = Offset(size.width - fadePx, 0f),
+                            size = Size(fadePx, size.height),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+            ),
+    ) {
+        Text(
+            text, style = style, color = color, maxLines = 1, softWrap = false,
+            overflow = if (still) TextOverflow.Ellipsis else TextOverflow.Clip,
+            onTextLayout = { textW = it.size.width },
+            modifier = if (still) Modifier else Modifier.basicMarquee(
+                iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 4_000, velocity = 22.dp,
+            ),
+        )
+    }
 }
 
 /** Símbolo fijo ▶❚❚ (1.21.0): ambos signos conviven siempre en el mismo mando. */
@@ -490,7 +534,15 @@ fun PanelKey(
             horizontalArrangement = Arrangement.Center,
         ) {
             if (hasPilot) {
-                Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(if (active && enabled) activeColor else cs.outlineVariant.copy(alpha = 0.45f)))
+                val lit = active && enabled
+                val pShape = RoundedCornerShape(1.dp)
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(pShape)
+                        .background(if (lit) activeColor else cs.surfaceContainerLowest)
+                        .then(if (!lit) Modifier.border(1.dp, cs.outline.copy(alpha = 0.5f), pShape) else Modifier),
+                )
                 if (label.isNotEmpty() || icon != null) Spacer(Modifier.width(6.dp))
             }
             if (label.isNotEmpty()) {

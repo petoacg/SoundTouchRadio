@@ -7,12 +7,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,9 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 import io.github.soundtouchradio.ui.components.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import io.github.soundtouchradio.ui.components.FilledTonalButton
@@ -70,7 +74,8 @@ private fun OutputSectionHeader(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+            .heightIn(min = 48.dp)
+            .padding(start = 24.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -80,6 +85,7 @@ private fun OutputSectionHeader(
                 letterSpacing = TextUnit(0.10f, TextUnitType.Em),
             ),
             color = cs.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() },
         )
         trailing()
     }
@@ -102,13 +108,22 @@ fun SpeakerSheet(
     val st by vm.speakerState.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumeTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     val phoneModel = remember(ctx) { io.github.soundtouchradio.ui.components.phoneModelName(ctx) }
-    val wiredNow = remember(ctx, st.phoneOutput) {
+    val wiredNow = remember(ctx, st.phoneOutput, resumeTick) {
         val am = ctx.getSystemService(android.media.AudioManager::class.java)
         am?.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
             ?.any { io.github.soundtouchradio.discovery.BluetoothAudio.isWiredOutputType(it.type) } == true
     }
-    val pairedBt = remember(ctx, st.btDeviceName, st.btConnected) {
+    val pairedBt = remember(ctx, st.btDeviceName, st.btConnected, resumeTick) {
         io.github.soundtouchradio.discovery.BluetoothAudio.pairedDevices(ctx)
             .sortedWith(compareByDescending<io.github.soundtouchradio.discovery.BtDeviceItem> { it.connected }.thenBy { it.name.lowercase() })
     }
@@ -166,7 +181,7 @@ fun SpeakerSheet(
                         label = "${Txt.s(R.string.ui_tecla_gestionar)} ↗",
                         onClick = onBluetooth,
                         hasPilot = false,
-                        fixedWidth = 112.dp,
+                        fixedWidth = 124.dp,
                         description = Txt.s(R.string.ui_bluetooth),
                     )
                 },
@@ -201,17 +216,10 @@ fun SpeakerSheet(
                             Text(if (dev.connected) Txt.s(R.string.ui_bt_conectado) else Txt.s(R.string.ui_bt_desconectado))
                         },
                         trailingContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                io.github.soundtouchradio.ui.components.PilotLight(
-                                    if (dev.connected) io.github.soundtouchradio.ui.components.Pilot.ON
-                                    else io.github.soundtouchradio.ui.components.Pilot.OFF
-                                )
-                                Text(
-                                    if (dev.connected) Txt.s(R.string.ui_salida_bt_listo) else Txt.s(R.string.ui_salida_bt_off),
-                                    style = MaterialTheme.typography.labelSmall.merge(io.github.soundtouchradio.ui.theme.Readout),
-                                    color = cs.onSurfaceVariant,
-                                )
-                            }
+                            io.github.soundtouchradio.ui.components.EngravedTag(
+                                text = if (dev.connected) Txt.s(R.string.ui_salida_bt_listo) else Txt.s(R.string.ui_salida_bt_off),
+                                color = if (dev.connected) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.65f),
+                            )
                         },
                     )
                 }
@@ -227,7 +235,7 @@ fun SpeakerSheet(
                         label = "${Txt.s(R.string.ui_tecla_vincular_corto)} ↗",
                         onClick = onLink,
                         hasPilot = false,
-                        fixedWidth = 112.dp,
+                        fixedWidth = 124.dp,
                         description = Txt.s(R.string.ui_vincular_otro_altavoz),
                     )
                 },
@@ -253,7 +261,7 @@ fun SpeakerSheet(
                                 onClick = { renaming = s },
                                 hasPilot = false,
                                 fixedWidth = 64.dp,
-                                description = "Renombrar ${s.name}",
+                                description = Txt.s(R.string.ui_renombrar_desc, s.name),
                             )
                         },
                     )

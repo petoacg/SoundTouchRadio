@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,12 +29,15 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.soundtouchradio.ui.components.ActionKeyWidth
+import io.github.soundtouchradio.ui.components.BraunScanBar
+import io.github.soundtouchradio.ui.components.BraunSnackbarHost
+import io.github.soundtouchradio.ui.components.EngravedTag
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,7 +71,7 @@ import io.github.soundtouchradio.ui.components.PanelKey
 import io.github.soundtouchradio.ui.components.Pilot
 import io.github.soundtouchradio.ui.components.PilotLight
 import io.github.soundtouchradio.ui.components.SectionTitle
-import io.github.soundtouchradio.ui.components.readoutJoin
+// readoutJoin ya no se usa tras separar estado y MAC en dos líneas limpias.
 import io.github.soundtouchradio.ui.theme.Tabular
 
 /**
@@ -153,8 +155,7 @@ fun BluetoothScreen(
                         if (paired.any { it.address.equals(addr, ignoreCase = true) }) return
                         if (nearby.any { it.address.equals(addr, ignoreCase = true) }) return
                         val major = runCatching { dev.bluetoothClass?.majorDeviceClass }.getOrNull()
-                        val isAudio = major == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO ||
-                            major == android.bluetooth.BluetoothClass.Device.Major.UNCATEGORIZED
+                        val isAudio = major == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO
                         nearby.add(BtDeviceItem(name = name, address = addr, bonded = false, connected = false, isAudio = isAudio))
                     }
                     BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
@@ -180,7 +181,7 @@ fun BluetoothScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { BraunSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(Txt.s(R.string.ui_bluetooth)) },
@@ -299,10 +300,8 @@ fun BluetoothScreen(
                             BluetoothAudio.openSystemSettings(ctx)
                         }
                     }
-                    val sub = buildList {
-                        add(if (dev.connected) Txt.s(R.string.ui_bt_conectado) else Txt.s(R.string.ui_bt_desconectado))
-                        if (!dev.address.startsWith("connected-")) add(dev.address)
-                    }
+                    val statusText = if (dev.connected) Txt.s(R.string.ui_bt_conectado) else Txt.s(R.string.ui_bt_desconectado)
+                    val macText = dev.address.takeUnless { it.startsWith("connected-") }
                     ListItem(
                         modifier = Modifier.clickable(onClick = toggleDevice),
                         colors = ListItemDefaults.colors(containerColor = cs.surface),
@@ -317,11 +316,17 @@ fun BluetoothScreen(
                         },
                         headlineContent = { Text(dev.name) },
                         supportingContent = {
-                            Text(
-                                readoutJoin(sub),
-                                style = MaterialTheme.typography.bodySmall.merge(Tabular),
-                                color = cs.onSurfaceVariant,
-                            )
+                            Column {
+                                Text(statusText, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1)
+                                if (macText != null) {
+                                    Text(
+                                        macText,
+                                        style = MaterialTheme.typography.labelSmall.merge(Tabular),
+                                        color = cs.onSurfaceVariant.copy(alpha = 0.72f),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         },
                         trailingContent = {
                             if (dev.connected) {
@@ -332,14 +337,14 @@ fun BluetoothScreen(
                                     active = isActiveOnBus,
                                     activeColor = cs.primary,
                                     hasPilot = true,
-                                    fixedWidth = 106.dp,
+                                    fixedWidth = ActionKeyWidth,
                                 )
                             } else {
                                 PanelKey(
                                     label = Txt.s(R.string.ui_tecla_enlazar),
                                     onClick = { BluetoothAudio.openSystemSettings(ctx) },
                                     hasPilot = false,
-                                    fixedWidth = 106.dp,
+                                    fixedWidth = ActionKeyWidth,
                                 )
                             }
                         },
@@ -353,14 +358,34 @@ fun BluetoothScreen(
                 )
             }
 
-            // 2. Dispositivos cercanos (emparejar desde la app)
+            // 2. Dispositivos cercanos (emparejar desde la app; filtro SOLO AUDIO activo por defecto en 1.23.1)
             if (hasConnect && hasScan && btEnabled) {
-                SectionTitle(Txt.s(R.string.ui_bt_cercanos), Modifier.semantics { heading() })
-                if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
-                val sortedNearby = nearby.sortedWith(compareByDescending<BtDeviceItem> { it.isAudio }.thenBy { it.name.lowercase() })
+                var audioOnly by rememberSaveable { mutableStateOf(true) }
+                Row(
+                    Modifier.fillMaxWidth().padding(end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    SectionTitle(Txt.s(R.string.ui_bt_cercanos), Modifier.semantics { heading() })
+                    PanelKey(
+                        label = Txt.s(R.string.ui_bt_solo_audio),
+                        onClick = { audioOnly = !audioOnly },
+                        active = audioOnly,
+                        activeColor = cs.primary,
+                        hasPilot = true,
+                    )
+                }
+                if (scanning) BraunScanBar(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                val sortedNearby = nearby
+                    .filter { !audioOnly || it.isAudio }
+                    .sortedWith(compareByDescending<BtDeviceItem> { it.isAudio }.thenBy { it.name.lowercase() })
                 if (sortedNearby.isEmpty() && !scanning) {
                     Text(
-                        if (scannedOnce) Txt.s(R.string.ui_bt_sin_cercanos) else Txt.s(R.string.ui_bt_pulsa_scan),
+                        when {
+                            !scannedOnce -> Txt.s(R.string.ui_bt_pulsa_scan)
+                            audioOnly && nearby.isNotEmpty() -> Txt.s(R.string.ui_bt_sin_cercanos_audio)
+                            else -> Txt.s(R.string.ui_bt_sin_cercanos)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = cs.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -377,7 +402,12 @@ fun BluetoothScreen(
                             },
                             colors = ListItemDefaults.colors(containerColor = cs.surface),
                             leadingContent = { PilotLight(Pilot.OFF) },
-                            headlineContent = { Text(dev.name) },
+                            headlineContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(dev.name, modifier = Modifier.weight(1f, fill = false))
+                                    if (dev.isAudio) EngravedTag(Txt.s(R.string.ui_bt_tag_audio), color = cs.primary)
+                                }
+                            },
                             supportingContent = { Text(dev.address, style = MaterialTheme.typography.bodySmall.merge(Tabular)) },
                             trailingContent = {
                                 PanelKey(
@@ -390,7 +420,7 @@ fun BluetoothScreen(
                                         }
                                     },
                                     hasPilot = false,
-                                    fixedWidth = 106.dp,
+                                    fixedWidth = ActionKeyWidth,
                                 )
                             },
                         )

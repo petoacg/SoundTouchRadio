@@ -1,22 +1,32 @@
 package io.github.soundtouchradio.ui.screens
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import io.github.soundtouchradio.ui.components.TextButton
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
+import io.github.soundtouchradio.ui.components.KeyShape
+import io.github.soundtouchradio.ui.components.PilotSquare
+import io.github.soundtouchradio.ui.components.backlitKeySurface
+import io.github.soundtouchradio.ui.components.engravedStyle
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,12 +83,52 @@ internal fun EqContent(output: String, setting: EqSetting, bands: PhonePlayer.Eq
             val labels = mapOf(EqPlan.NEUTRO to R.string.ui_eq_neutro, EqPlan.VOZ to R.string.ui_eq_voz, EqPlan.GRAVES to R.string.ui_eq_graves,
                 EqPlan.NOCHE to R.string.ui_eq_noche, EqPlan.PERSONAL to R.string.ui_eq_mio)
             val options = EqPlan.PRESETS + if (setting.levels.isNotEmpty()) listOf(EqPlan.PERSONAL) else emptyList()
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                options.forEachIndexed { i, p ->
-                    SegmentedButton(selected = setting.preset == p, onClick = { onChange(setting.copy(preset = p)) },
-                        shape = SegmentedButtonDefaults.itemShape(i, options.size, baseShape = io.github.soundtouchradio.ui.components.KeyShape),
-                        icon = { if (setting.preset == p) io.github.soundtouchradio.ui.components.SelectedPilot() }) {
-                        Text(stringResource(labels.getValue(p)), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium)
+            // Banco de teclas retroiluminadas Braun (1.23.1): sin barras estiradas ni relleno plano de Material.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                options.forEach { p ->
+                    val selected = setting.preset == p
+                    val interaction = remember { MutableInteractionSource() }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .selectable(
+                                selected = selected,
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.RadioButton,
+                                onClick = { onChange(setting.copy(preset = p)) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(KeyShape)
+                                .backlitKeySurface(
+                                    active = selected,
+                                    enabled = true,
+                                    accentColor = cs.primary,
+                                    surfaceColor = cs.surfaceContainerLow,
+                                    borderIdle = cs.outline,
+                                    borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+                                )
+                                .indication(interaction, LocalIndication.current)
+                                .padding(horizontal = 6.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            PilotSquare(selected, size = 6.dp)
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                stringResource(labels.getValue(p)).uppercase(),
+                                style = engravedStyle(TextUnit(10f, TextUnitType.Sp)),
+                                color = cs.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

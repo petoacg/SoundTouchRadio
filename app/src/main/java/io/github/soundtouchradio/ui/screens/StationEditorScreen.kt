@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import io.github.soundtouchradio.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -97,7 +96,7 @@ fun StationEditorScreen(vm: AppViewModel, existing: Station?, snackbar: Snackbar
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { io.github.soundtouchradio.ui.components.BraunSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(if (existing == null) Txt.s(R.string.ui_nueva_emisora) else Txt.s(R.string.ui_editar_emisora)) },

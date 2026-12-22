@@ -21,20 +21,20 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.Info
+
 import io.github.soundtouchradio.ui.components.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import io.github.soundtouchradio.ui.components.ActionKeyWidth
+import io.github.soundtouchradio.ui.components.BraunScanBar
+import io.github.soundtouchradio.ui.components.BraunSnackbarHost
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import io.github.soundtouchradio.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,7 +81,7 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
     LaunchedEffect(Unit) { vm.resetLink(); vm.scan() }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { BraunSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_vincular_altavoz)) },
@@ -110,7 +110,7 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
 
             // 2. Encontrados en la red.
             SectionTitle(Txt.s(R.string.ui_en_tu_red), Modifier.semantics { heading() })
-            if (disc.scanning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            if (disc.scanning) BraunScanBar(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             val linkedHosts = speakers.map { it.host }.toSet()
             disc.candidates.forEach { c ->
                 ListItem(
@@ -128,7 +128,7 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
                     trailingContent = { io.github.soundtouchradio.ui.components.PanelKey(
                         Txt.s(R.string.ui_comprobar).uppercase(),
                         onClick = { manual = false; vm.checkCandidate(c) },
-                        hasPilot = false, fixedWidth = 112.dp,
+                        hasPilot = false, fixedWidth = ActionKeyWidth,
                     ) },
                 )
             }
@@ -166,7 +166,7 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
                 io.github.soundtouchradio.ui.components.PanelKey(
                     Txt.s(R.string.ui_comprobar_2).uppercase(),
                     onClick = { manual = true; ipError = vm.checkManualIp(ip) },
-                    hasPilot = false, fixedWidth = 112.dp, modifier = Modifier.padding(top = 4.dp),
+                    hasPilot = false, fixedWidth = ActionKeyWidth, modifier = Modifier.padding(top = 4.dp),
                 )
             }
 

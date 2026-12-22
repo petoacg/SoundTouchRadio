@@ -691,7 +691,7 @@
     <string name="ui_bt_usar">Use</string>
     <string name="ui_bt_activo">ACTIVE</string>
     <string name="ui_bt_conectar">Connect</string>
-    <string name="ui_bt_nota_reconexion">If a paired speaker is disconnected, tap Connect to open Android Bluetooth settings and connect its audio; when you return, its pilot turns green.</string>
+    <string name="ui_bt_nota_reconexion">If a paired speaker is disconnected, tap Link to open Android Bluetooth settings and connect its audio; when you return, its pilot turns green.</string>
     <string name="ui_bt_cercanos">Nearby</string>
     <string name="ui_bt_buscar_cercanos">Scan nearby</string>
     <string name="ui_bt_pulsa_scan">Put your speaker in pairing mode and tap SCAN to find it.</string>
@@ -723,4 +723,15 @@
     <string name="ui_tecla_compat">COMPAT.</string>
     <string name="ui_tecla_puente">BRIDGE</string>
     <string name="ui_alarma_salida_movil">%1$s (no Wi-Fi speaker linked)</string>
+    <string name="ui_volumen_talkback">Volume %1$s %%, %2$s</string>
+    <string name="ui_desconocido">unknown</string>
+    <string name="ui_renombrar_desc">Rename %1$s</string>
+    <string name="ui_bt_solo_audio">AUDIO ONLY</string>
+    <string name="ui_bt_tag_audio">AUDIO</string>
+    <string name="ui_bt_sin_cercanos_audio">No nearby audio speakers found. Turn off AUDIO ONLY to view all devices.</string>
+    <string name="ui_suena_en_destino">Playing on %1$s.</string>
+    <string name="ui_suena_en_destino_http">Playing on %1$s through its http version; that\'s the one that will be saved.</string>
+    <string name="ui_no_suena_en_destino">Cannot play on %1$s. Try another station.</string>
+    <string name="ui_probando_en_destino">Testing on %1$s…</string>
+    <string name="ui_probar_emisora">Test station</string>
 </resources>

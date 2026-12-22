@@ -21,8 +21,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -65,6 +78,9 @@ import io.github.soundtouchradio.ui.theme.Readout
 
 val KeyShape = RoundedCornerShape(4.dp)
 
+/** Anchura común para teclas de acción derecha en listas (Bluetooth, Vincular, etc.). */
+val ActionKeyWidth = 108.dp
+
 /** Detecta el nombre real del teléfono (p. ej. «Pixel 10») para el visor y la hoja de salida (1.23.0). */
 fun phoneModelName(ctx: android.content.Context): String {
     val custom = runCatching {
@@ -99,15 +115,16 @@ fun Modifier.backlitKeySurface(
         drawRoundRect(borderDisabled, cornerRadius = cr, style = Stroke(1.dp.toPx()))
         return@drawBehind
     }
-    drawRoundRect(surfaceColor.copy(alpha = if (active) 0.92f else 0.55f), cornerRadius = cr)
+    val isLight = surfaceColor.luminance() > 0.5f
+    drawRoundRect(surfaceColor.copy(alpha = if (active) (if (isLight) 0.96f else 0.92f) else (if (isLight) 0.78f else 0.55f)), cornerRadius = cr)
     if (active) {
         val cx = w * pilotOriginXFraction
         val cy = h * 0.5f
         val radius = maxOf(w * 0.72f, h * 1.15f)
         drawRoundRect(
             brush = Brush.radialGradient(
-                0.0f to accentColor.copy(alpha = 0.21f),
-                0.45f to accentColor.copy(alpha = 0.06f),
+                0.0f to accentColor.copy(alpha = if (isLight) 0.24f else 0.21f),
+                0.45f to accentColor.copy(alpha = if (isLight) 0.08f else 0.06f),
                 1.0f to Color.Transparent,
                 center = Offset(cx, cy),
                 radius = radius,
@@ -117,10 +134,16 @@ fun Modifier.backlitKeySurface(
     }
     if (!isCircle) {
         val pad = 2.dp.toPx()
-        drawLine(Color.White.copy(alpha = if (active) 0.09f else 0.05f), Offset(pad, 1.dp.toPx()), Offset(w - pad, 1.dp.toPx()), strokeWidth = 1f)
-        drawLine(Color.Black.copy(alpha = 0.38f), Offset(pad, h - 1.dp.toPx()), Offset(w - pad, h - 1.dp.toPx()), strokeWidth = 1f)
+        drawLine(
+            Color.White.copy(alpha = if (isLight) 0.55f else if (active) 0.09f else 0.05f),
+            Offset(pad, 1.dp.toPx()), Offset(w - pad, 1.dp.toPx()), strokeWidth = 1f,
+        )
+        drawLine(
+            Color.Black.copy(alpha = if (isLight) 0.14f else 0.38f),
+            Offset(pad, h - 1.dp.toPx()), Offset(w - pad, h - 1.dp.toPx()), strokeWidth = 1f,
+        )
     }
-    val borderCol = if (active) accentColor.copy(alpha = 0.40f) else borderIdle.copy(alpha = 0.68f)
+    val borderCol = if (active) accentColor.copy(alpha = if (isLight) 0.55f else 0.40f) else borderIdle.copy(alpha = 0.68f)
     drawRoundRect(borderCol, cornerRadius = cr, style = Stroke(1.dp.toPx()))
 }
 
@@ -129,10 +152,18 @@ fun Modifier.backlitKeySurface(
 fun engravedStyle(size: TextUnit = TextUnit(11f, TextUnitType.Sp)) =
     MaterialTheme.typography.labelMedium.merge(Readout).copy(fontSize = size, letterSpacing = TextUnit(0.08f, TextUnitType.Em))
 
-/** Piloto cuadrado. [lit] en [color]; apagado en gris. */
+/** Piloto cuadrado con cavidad física legible cuando está apagado (1.23.1). */
 @Composable
 fun PilotSquare(lit: Boolean, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, size: Dp = 7.dp) {
-    Box(modifier.size(size).clip(RoundedCornerShape(1.dp)).background(if (lit) color else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(1.dp)
+    Box(
+        modifier
+            .requiredSize(size)
+            .clip(shape)
+            .background(if (lit) color else cs.surfaceContainerLowest)
+            .then(if (!lit) Modifier.border(1.dp, cs.outline.copy(alpha = 0.55f), shape) else Modifier),
+    )
 }
 
 /** Etiqueta serigrafiada en un recuadro de 1 dp (WPA, ALARMA, 1 VEZ…). */
@@ -346,6 +377,71 @@ fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: 
     }
 }
 
-/** Marca de opción activa en chips y teclas segmentadas: el piloto en lugar de ✓. */
+/** Marca de opción activa en chips y teclas segmentadas: piloto cuadrado nunca estirado por slots M3 (1.23.1). */
 @Composable
-fun SelectedPilot() = PilotSquare(true, Modifier.padding(end = 2.dp), size = 7.dp)
+fun SelectedPilot() {
+    Box(Modifier.padding(end = 2.dp).size(12.dp), contentAlignment = Alignment.Center) {
+        PilotSquare(true, size = 7.dp)
+    }
+}
+
+/** Barra de avisos en chasis Braun con bisel hairline de 1 dp para no fundirse con la carcasa oscura (1.23.1). */
+@Composable
+fun BraunSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
+        androidx.compose.material3.Surface(
+            modifier = Modifier
+                .padding(12.dp)
+                .fillMaxWidth(),
+            shape = KeyShape,
+            color = cs.inverseSurface,
+            contentColor = cs.inverseOnSurface,
+            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.78f)),
+            shadowElevation = 4.dp,
+        ) {
+            Row(
+                Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    data.visuals.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = cs.inverseOnSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                data.visuals.actionLabel?.let { action ->
+                    androidx.compose.material3.TextButton(onClick = { data.performAction() }) {
+                        Text(action.uppercase(), style = engravedStyle(), color = cs.inversePrimary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Barra de escaneo discreta estilo Braun (3 dp) en lugar de la barra verde gruesa de Material (1.23.1). */
+@Composable
+fun BraunScanBar(modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val still = rememberReduceMotion()
+    val phase = if (still) 0.5f else run {
+        val tr = rememberInfiniteTransition(label = "scan")
+        val v by tr.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing), RepeatMode.Reverse),
+            label = "scanPos",
+        )
+        v
+    }
+    Canvas(modifier.fillMaxWidth().height(3.dp)) {
+        val track = cs.surfaceContainerHighest
+        val beam = cs.primary.copy(alpha = 0.65f)
+        drawRect(track, size = Size(size.width, size.height))
+        val segW = size.width * 0.28f
+        val x = (size.width - segW) * phase
+        drawRect(beam, topLeft = Offset(x, 0f), size = Size(segW, size.height))
+    }
+}

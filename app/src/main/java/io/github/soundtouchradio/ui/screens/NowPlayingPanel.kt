@@ -17,39 +17,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import io.github.soundtouchradio.ui.components.Button
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import io.github.soundtouchradio.ui.components.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import io.github.soundtouchradio.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -97,8 +81,6 @@ import io.github.soundtouchradio.ui.components.backlitKeySurface
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.OutlinedIconButton
-import io.github.soundtouchradio.ui.theme.Tabular
 
 @Composable
 fun NowPlayingPanel(
@@ -200,7 +182,8 @@ fun NowPlayingPanel(
             phase is Phase.Unreachable -> busFallbackName
             else -> tunedStationName ?: state.stationName ?: busFallbackName
         }
-        val statusColor = when { !poweredOn -> cs.onSurfaceVariant; playing -> cs.primary; failed -> cs.error; else -> cs.onSurfaceVariant }
+        // Línea técnica siempre neutra (1.23.1): solo el piloto AIRE brilla en verde; errores en rojo.
+        val statusColor = if (poweredOn && failed) cs.error else cs.onSurfaceVariant
         val tech = state.resolved?.let { r -> listOfNotNull(io.github.soundtouchradio.playlist.UrlRules.codecLabel(r.mime), r.probe?.icyBitrate?.let { "$it\u00A0kbps" }) }.orEmpty()
         val statusParts = if (!poweredOn) listOf(state.powerTarget?.let(Copy::powerLine) ?: Txt.s(R.string.ui_apagado)) else buildList {
             add(state.powerTarget?.let(Copy::powerLine) ?: when {
@@ -217,7 +200,16 @@ fun NowPlayingPanel(
         }
         Column((if (docked) Modifier.navigationBarsPadding() else Modifier).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp).alpha(if (poweredOn) 1f else 0.45f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SpeakerGrille(if (poweredOn) state.volume else null, mode, "Volumen ${state.volume ?: "desconocido"} %, ${if (poweredOn) Copy.phaseLine(phase).lowercase() else Txt.s(R.string.ui_apagado).lowercase()}", size = 56.dp)
+                SpeakerGrille(
+                    if (poweredOn) state.volume else null,
+                    mode,
+                    Txt.s(
+                        R.string.ui_volumen_talkback,
+                        state.volume?.toString() ?: Txt.s(R.string.ui_desconocido),
+                        if (poweredOn) Copy.phaseLine(phase).lowercase() else Txt.s(R.string.ui_apagado).lowercase(),
+                    ),
+                    size = 56.dp,
+                )
                 Spacer(Modifier.width(10.dp))
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(cs.surfaceContainerLowest)

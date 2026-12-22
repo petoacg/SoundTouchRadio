@@ -43,8 +43,9 @@ import io.github.soundtouchradio.ui.components.OutlinedButton
 import io.github.soundtouchradio.ui.components.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TabRowDefaults
+import io.github.soundtouchradio.ui.components.BraunSnackbarHost
 import androidx.compose.material3.Surface
 import io.github.soundtouchradio.ui.components.Switch
 import androidx.compose.material3.Text
@@ -77,7 +78,6 @@ import io.github.soundtouchradio.data.AlarmSettings
 import io.github.soundtouchradio.data.OnceAlarm
 import java.time.LocalDate
 import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Event
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.PrimaryTabRow
@@ -160,7 +160,7 @@ internal fun AlarmContent(
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { BraunSnackbarHost(snackbar) },
         topBar = {
             Column {
                 TopAppBar(
@@ -175,7 +175,17 @@ internal fun AlarmContent(
                             })
                     },
                 )
-                PrimaryTabRow(selectedTabIndex = tab, containerColor = cs.surface) {
+                PrimaryTabRow(
+                    selectedTabIndex = tab,
+                    containerColor = cs.surface,
+                    indicator = {
+                        TabRowDefaults.SecondaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(tab, matchContentSize = false),
+                            height = 2.dp,
+                            color = cs.onSurface.copy(alpha = 0.65f),
+                        )
+                    },
+                ) {
                     AlarmTab(Txt.s(R.string.ui_semanal), a.enabled, tab == 0) { tab = 0 }
                     AlarmTab(Txt.s(R.string.ui_una_vez), o.enabled, tab == 1) { tab = 1 }
                 }
@@ -341,7 +351,7 @@ internal fun AlarmContent(
 @Composable
 private fun AlarmTab(label: String, armed: Boolean, selected: Boolean, onClick: () -> Unit) {
     Tab(selected = selected, onClick = onClick,
-        selectedContentColor = MaterialTheme.colorScheme.primary, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContentColor = MaterialTheme.colorScheme.onSurface, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.semantics { stateDescription = if (armed) Txt.s(R.string.ui_activada) else Txt.s(R.string.ui_desactivada) },
         text = {
             Row(verticalAlignment = Alignment.CenterVertically) {

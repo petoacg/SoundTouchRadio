@@ -24,20 +24,14 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Event
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.withStyle
-import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,8 +44,8 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import io.github.soundtouchradio.ui.components.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import io.github.soundtouchradio.ui.components.BraunSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -89,7 +83,6 @@ import io.github.soundtouchradio.ui.components.Pilot
 import io.github.soundtouchradio.ui.components.PilotLight
 import io.github.soundtouchradio.ui.components.PresetKey
 import io.github.soundtouchradio.ui.components.PowerButton
-import io.github.soundtouchradio.ui.theme.Tabular
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -239,7 +232,7 @@ fun RadioScreen(
                     else if (onPhone && speaker != null) line0 + " · " + Txt.s(R.string.ui_en_altavoz, speaker!!.name) else line0
                 val tint = if (missing) MaterialTheme.colorScheme.tertiary else if (next) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .clickable(onClickLabel = Txt.s(R.string.ui_editar_despertador), onClick = onAlarm)
                         .padding(horizontal = 16.dp)
                         .semantics(mergeDescendants = true) {
@@ -350,7 +343,7 @@ fun RadioScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { BraunSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_radio)) },

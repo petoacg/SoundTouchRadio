@@ -24,16 +24,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import io.github.soundtouchradio.ui.components.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.ui.platform.LocalContext
+import io.github.soundtouchradio.data.OutputBus
+import io.github.soundtouchradio.ui.components.BraunSnackbarHost
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,7 +43,6 @@ import io.github.soundtouchradio.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import io.github.soundtouchradio.ui.components.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import io.github.soundtouchradio.ui.components.TextButton
@@ -94,12 +91,21 @@ fun SearchScreen(vm: AppViewModel, snackbar: SnackbarHostState, onBack: () -> Un
     val stations by vm.stations.collectAsStateWithLifecycle()
     val presets by vm.presets.collectAsStateWithLifecycle()
     val state by vm.speakerState.collectAsStateWithLifecycle()
+    val bus by vm.outputBus.collectAsStateWithLifecycle()
+    val activeSpeaker by vm.activeSpeaker.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    val phoneModel = remember(ctx) { io.github.soundtouchradio.ui.components.phoneModelName(ctx) }
+    val outputLabel = when (bus) {
+        OutputBus.PHONE -> phoneModel
+        OutputBus.BLUETOOTH -> state.btDeviceName ?: Txt.s(R.string.ui_bluetooth)
+        OutputBus.WIFI -> activeSpeaker?.name ?: Txt.s(R.string.ui_altavoz)
+    }
     // Al abrir: las más escuchadas de España, para tener algo que tocar sin escribir.
     LaunchedEffect(Unit) { if (!ui.searched && !ui.loading) vm.searchStations(ui.query) }
     SearchContent(
         ui = ui, stations = stations, presets = presets, speaker = state, snackbar = snackbar,
         trialId = vm::directoryTrialId, onSearch = vm::searchStations, onTry = vm::tryDirectoryStation,
-        onSave = vm::saveDirectoryStation, onBack = onBack,
+        onSave = vm::saveDirectoryStation, onBack = onBack, outputLabel = outputLabel,
     )
 }
 
@@ -117,6 +123,7 @@ internal fun SearchContent(
     onTry: (RbStation) -> Unit,
     onSave: (RbStation, Int?, String?) -> Unit,
     onBack: () -> Unit,
+    outputLabel: String? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val keyboard = LocalSoftwareKeyboardController.current
@@ -133,7 +140,7 @@ internal fun SearchContent(
     val savedUrls = remember(stations) { stations.map { it.url.lowercase() }.toSet() }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { BraunSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_buscar_emisoras_2)) },
@@ -256,11 +263,12 @@ internal fun SearchContent(
                                 trailingContent = if (saved) ({ Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_guardada), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant) }) else null,
                             )
                             if (open) Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val dest = outputLabel ?: Txt.s(R.string.ui_altavoz)
                                 if (mine) Text(when (pilot) {
-                                    Pilot.ON -> if (r.httpsOnly) Txt.s(R.string.ui_suena_en_el_altavoz_por) else Txt.s(R.string.ui_suena_en_el_altavoz)
+                                    Pilot.ON -> if (r.httpsOnly) Txt.s(R.string.ui_suena_en_destino_http, dest) else Txt.s(R.string.ui_suena_en_destino, dest)
                                     Pilot.ERROR -> if (r.httpsOnly) Txt.s(R.string.ui_no_suena_solo_emite_por)
-                                        else Txt.s(R.string.ui_el_altavoz_no_la_reproduce)
-                                    else -> Txt.s(R.string.ui_probando_en_el_altavoz)
+                                        else Txt.s(R.string.ui_no_suena_en_destino, dest)
+                                    else -> Txt.s(R.string.ui_probando_en_destino, dest)
                                 }, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                                 Text(r.streamUrl, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -270,14 +278,13 @@ internal fun SearchContent(
                                         onClick = { onTry(r) },
                                         hasPilot = false,
                                         fixedWidth = 96.dp,
-                                        description = Txt.s(R.string.ui_probar_en_el_altavoz_2),
+                                        description = Txt.s(R.string.ui_probar_emisora),
                                     )
                                     io.github.soundtouchradio.ui.components.PanelKey(
                                         label = Txt.s(R.string.ui_tecla_guardar),
                                         onClick = { saving = r },
-                                        active = saved,
-                                        activeColor = cs.primary,
-                                        hasPilot = true,
+                                        active = false,
+                                        hasPilot = false,
                                         fixedWidth = 116.dp,
                                         description = if (saved) Txt.s(R.string.ui_poner_en_tecla) else Txt.s(R.string.ui_guardar_4),
                                     )

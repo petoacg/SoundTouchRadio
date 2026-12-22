@@ -49,7 +49,6 @@ import io.github.soundtouchradio.ui.components.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import io.github.soundtouchradio.ui.components.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -157,7 +156,7 @@ internal fun WifiSetupContent(
 ) {
     val cs = MaterialTheme.colorScheme
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { io.github.soundtouchradio.ui.components.BraunSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_configurar_la_wi_fi)) },

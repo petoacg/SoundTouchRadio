@@ -101,12 +101,12 @@
       "css": ".p{display:inline-block;width:10px;height:10px;border-radius:50%;background:#C5C6C4;margin:4px}.p.on{background:#2A6F47}"
     },
     {
-      "name": "Stop",
+      "name": "BacklitKey",
       "kind": "button",
-      "refersTo": "stop-key",
-      "description": "Acción principal del panel.",
-      "html": "<button class=\"stop\">■</button>",
-      "css": ".stop{width:56px;height:56px;border-radius:50%;border:0;background:#2A6F47;color:#fff;font-size:18px}"
+      "refersTo": "backlit-key",
+      "description": "Tecla ahumada retroiluminada años 80 (1.23.1): foco LED localizado tras el piloto, bisel 1 px, serigrafía neutra y cavidad física cuando el piloto está apagado.",
+      "html": "<button class=\"backlit-key\"><span class=\"pilot\"></span>USAR</button>",
+      "css": ".backlit-key{border-radius:4px;border:1px solid rgba(139,213,162,.4);background:radial-gradient(circle at 16% 50%,rgba(139,213,162,.21),transparent 72%),#1F2022;color:#E3E3E0;font-family:'IBM Plex Mono',monospace;letter-spacing:.08em}"
     }
   ],
   "narrative": {

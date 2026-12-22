@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,7 +86,7 @@ fun DiagnosticsScreen(vm: AppViewModel, snackbar: SnackbarHostState, onBack: () 
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
+    Scaffold(snackbarHost = { io.github.soundtouchradio.ui.components.BraunSnackbarHost(snackbar) }, topBar = {
         TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_diagnostico)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, Txt.s(R.string.ui_volver)) } })
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(bottom = 24.dp)) {

@@ -702,7 +702,7 @@
     <string name="ui_bt_usar">Usar</string>
     <string name="ui_bt_activo">ACTIVO</string>
     <string name="ui_bt_conectar">Conectar</string>
-    <string name="ui_bt_nota_reconexion">Si un altavoz emparejado está desconectado, toca «Conectar» para abrir los ajustes Bluetooth de Android y enlazar el audio; al volver, el piloto se encenderá en verde.</string>
+    <string name="ui_bt_nota_reconexion">Si un altavoz emparejado está desconectado, toca «Enlazar» para abrir los ajustes Bluetooth de Android y conectar el audio; al volver, el piloto se encenderá en verde.</string>
     <string name="ui_bt_cercanos">Cercanos</string>
     <string name="ui_bt_buscar_cercanos">Buscar cercanos</string>
     <string name="ui_bt_pulsa_scan">Pon tu altavoz en modo emparejamiento y pulsa SCAN para buscarlo.</string>
@@ -734,4 +734,15 @@
     <string name="ui_tecla_compat">COMPAT.</string>
     <string name="ui_tecla_puente">PUENTE</string>
     <string name="ui_alarma_salida_movil">%1$s (sin altavoz Wi-Fi vinculado)</string>
+    <string name="ui_volumen_talkback">Volumen %1$s %%, %2$s</string>
+    <string name="ui_desconocido">desconocido</string>
+    <string name="ui_renombrar_desc">Renombrar %1$s</string>
+    <string name="ui_bt_solo_audio">SOLO AUDIO</string>
+    <string name="ui_bt_tag_audio">AUDIO</string>
+    <string name="ui_bt_sin_cercanos_audio">No hay altavoces de audio cercanos. Desactiva «SOLO AUDIO» para ver todos los dispositivos.</string>
+    <string name="ui_suena_en_destino">Suena en %1$s.</string>
+    <string name="ui_suena_en_destino_http">Suena en %1$s por su versión http; es la que se guardará.</string>
+    <string name="ui_no_suena_en_destino">No se reproduce en %1$s. Prueba otra emisora.</string>
+    <string name="ui_probando_en_destino">Probando en %1$s…</string>
+    <string name="ui_probar_emisora">Probar emisora</string>
 </resources>
