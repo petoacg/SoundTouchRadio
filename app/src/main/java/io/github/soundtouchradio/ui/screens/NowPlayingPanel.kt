@@ -76,8 +76,12 @@ import io.github.soundtouchradio.ui.components.standbyColor
 import io.github.soundtouchradio.ui.components.drawFaderCap
 import io.github.soundtouchradio.ui.components.drawFaderRail
 import io.github.soundtouchradio.ui.components.drawPilotScale
+import io.github.soundtouchradio.ui.components.EmilEaseOut
 import io.github.soundtouchradio.ui.components.PanelKey
 import io.github.soundtouchradio.ui.components.backlitKeySurface
+import io.github.soundtouchradio.ui.components.rememberLedAlpha
+import io.github.soundtouchradio.ui.components.rememberReduceMotion
+import io.github.soundtouchradio.ui.components.tactilePressScale
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
@@ -122,7 +126,14 @@ fun NowPlayingPanel(
     if (hasBanner) Column(Modifier.fillMaxWidth().background(cs.surface).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp)) {
         if (poweredOn) {
             val warn = state.resolved?.warnings.orEmpty()
-            AnimatedVisibility(phase is Phase.Playing && (StreamWarning.HTTPS in warn)) {
+            val reduceBanner = rememberReduceMotion()
+            AnimatedVisibility(
+                visible = phase is Phase.Playing && (StreamWarning.HTTPS in warn),
+                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(if (reduceBanner) 0 else 180, easing = EmilEaseOut)) +
+                    androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(if (reduceBanner) 0 else 190, easing = EmilEaseOut)),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(if (reduceBanner) 0 else 120, easing = EmilEaseOut)) +
+                    androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(if (reduceBanner) 0 else 130, easing = EmilEaseOut)),
+            ) {
                 Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_suena_con_https_si_se), style = MaterialTheme.typography.bodySmall,
                     color = cs.tertiary, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh).padding(12.dp))
             }
@@ -231,13 +242,16 @@ fun NowPlayingPanel(
                 val canPlayPause = poweredOn && !busy && !missingWifi && (playing || phase is Phase.Paused || canPlay)
                 val playPauseDesc = if (playing) Txt.s(R.string.ui_pausa) else Txt.s(R.string.ui_reproducir)
                 val playInteraction = androidx.compose.runtime.remember { MutableInteractionSource() }
-                // Tecla circular retroiluminada estilo años 80 (1.23.0): halo LED suave sin bloque verde neón.
+                val playLedAlpha = rememberLedAlpha(playing)
+                // Tecla circular retroiluminada estilo años 80 (1.23.0; micro-tacto e inercia LED en 1.24.0).
                 Box(
                     Modifier
                         .size(48.dp)
+                        .tactilePressScale(playInteraction, enabled = canPlayPause, pressedScale = 0.96f)
                         .clip(CircleShape)
                         .backlitKeySurface(
                             active = playing,
+                            activeAlpha = playLedAlpha,
                             enabled = canPlayPause,
                             accentColor = cs.primary,
                             surfaceColor = cs.surfaceContainerLow,
@@ -264,6 +278,7 @@ fun NowPlayingPanel(
                 Box(
                     Modifier
                         .size(48.dp)
+                        .tactilePressScale(stopInteraction, enabled = canStop, pressedScale = 0.96f)
                         .clip(CircleShape)
                         .backlitKeySurface(
                             active = false,
@@ -330,7 +345,7 @@ private fun NoticeStrip(text: String, actionLabel: String, onAction: () -> Unit)
     ) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
         OutlinedButton(onClick = onAction, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            modifier = Modifier.heightIn(min = 36.dp)) { Text(actionLabel) }
+            modifier = Modifier.heightIn(min = 48.dp)) { Text(actionLabel) }
     }
 }
 
@@ -354,10 +369,14 @@ private fun VolumeBar(volume: Int, pending: Boolean, enabled: Boolean, onAir: Bo
     var dragPos by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     // Un único valor animado: durante el arrastre sigue al dedo al instante; al soltar (o al confirmar el altavoz)
     // se desliza desde donde está hasta su punto, sin salto (1.9.2).
+    val reduce = rememberReduceMotion()
     val anim = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(io.github.soundtouchradio.player.VolumeCurve.toPosition(volume)) }
-    androidx.compose.runtime.LaunchedEffect(volume, dragging) {
-        if (!dragging) anim.animateTo(io.github.soundtouchradio.player.VolumeCurve.toPosition(volume),
-            androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    androidx.compose.runtime.LaunchedEffect(volume, dragging, reduce) {
+        if (!dragging) {
+            val target = io.github.soundtouchradio.player.VolumeCurve.toPosition(volume)
+            if (reduce) anim.snapTo(target)
+            else anim.animateTo(target, androidx.compose.animation.core.spring(dampingRatio = 0.88f, stiffness = 600f))
+        }
     }
     androidx.compose.runtime.LaunchedEffect(dragging) {
         if (dragging) androidx.compose.runtime.snapshotFlow { dragPos }.collect { anim.snapTo(it) }

@@ -34,7 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.SegmentedButton
+import io.github.soundtouchradio.ui.components.SegmentedKeyBank
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.soundtouchradio.BuildConfigShim
@@ -109,17 +109,14 @@ fun SettingsContent(
 
             SectionTitle(Txt.s(R.string.ui_volumen))
             Body(Txt.s(R.string.ui_cuanto_cambia_cada_pulsacion_de))
-            androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                val steps = listOf(1, 2, 3, 5)
-                steps.forEachIndexed { i, n ->
-                    SegmentedButton(
-                        selected = s.volumeStep == n, onClick = { onVolumeStep(n) },
-                        shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, steps.size, baseShape = io.github.soundtouchradio.ui.components.KeyShape),
-                        icon = { if (s.volumeStep == n) io.github.soundtouchradio.ui.components.SelectedPilot() },
-                        label = { Text(if (n == 1) Txt.s(R.string.ui_1_punto) else "$n", style = MaterialTheme.typography.labelLarge.merge(io.github.soundtouchradio.ui.theme.Tabular)) },
-                    )
-                }
-            }
+            SegmentedKeyBank(
+                items = listOf(1, 2, 3, 5),
+                selected = s.volumeStep,
+                labelOf = { if (it == 1) Txt.s(R.string.ui_1_punto) else "$it" },
+                onSelect = onVolumeStep,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                fontSizeSp = 10.5f,
+            )
 
             SectionTitle(Txt.s(R.string.ui_emisoras))
             Body(Txt.s(R.string.ui_restaurar_detalle))

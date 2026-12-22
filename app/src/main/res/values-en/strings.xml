@@ -734,4 +734,5 @@
     <string name="ui_no_suena_en_destino">Cannot play on %1$s. Try another station.</string>
     <string name="ui_probando_en_destino">Testing on %1$s…</string>
     <string name="ui_probar_emisora">Test station</string>
+    <string name="ui_sleep_minutos_desc">%1$d minutes</string>
 </resources>

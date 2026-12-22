@@ -5,7 +5,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,12 +26,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -81,6 +87,50 @@ val KeyShape = RoundedCornerShape(4.dp)
 /** Anchura común para teclas de acción derecha en listas (Bluetooth, Vincular, etc.). */
 val ActionKeyWidth = 108.dp
 
+/** Curva de desaceleración física sin rebote para teclas, visores y transiciones (1.24.0). */
+val EmilEaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+
+/** Curva orgánica de barrido continuo para indicadores de escaneo (1.24.0). */
+val EmilEaseInOut = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
+
+/**
+ * Micro-recorrido táctil al pulsar una tecla (1.24.0): 100 % en GPU (`graphicsLayer`),
+ * nunca desplaza la geometría vecina y queda desactivado con «Quitar animaciones».
+ */
+@Composable
+fun Modifier.tactilePressScale(
+    interactionSource: InteractionSource,
+    enabled: Boolean = true,
+    pressedScale: Float = 0.97f,
+): Modifier {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reduce = rememberReduceMotion()
+    val target = if (pressed && enabled && !reduce) pressedScale else 1f
+    val scale by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = if (pressed) 100 else 160, easing = EmilEaseOut),
+        label = "tactileScale",
+    )
+    return if (reduce) this else this.graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
+/**
+ * Inercia óptica de piloto LED (1.24.0): 90 ms al encender, 140 ms al apagar.
+ * Instantáneo con «Quitar animaciones».
+ */
+@Composable
+fun rememberLedAlpha(lit: Boolean): Float {
+    val reduce = rememberReduceMotion()
+    val target = if (lit) 1f else 0f
+    if (reduce) return target
+    val alpha by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = if (lit) 90 else 140, easing = EmilEaseOut),
+        label = "ledAlpha",
+    )
+    return alpha
+}
+
 /** Detecta el nombre real del teléfono (p. ej. «Pixel 10») para el visor y la hoja de salida (1.23.0). */
 fun phoneModelName(ctx: android.content.Context): String {
     val custom = runCatching {
@@ -106,6 +156,7 @@ fun Modifier.backlitKeySurface(
     borderDisabled: Color,
     pilotOriginXFraction: Float = 0.16f,
     shape: Shape = KeyShape,
+    activeAlpha: Float = if (active) 1f else 0f,
 ): Modifier = this.drawBehind {
     val isCircle = shape == CircleShape
     val cr = if (isCircle) CornerRadius(size.minDimension / 2f) else CornerRadius(4.dp.toPx())
@@ -115,16 +166,19 @@ fun Modifier.backlitKeySurface(
         drawRoundRect(borderDisabled, cornerRadius = cr, style = Stroke(1.dp.toPx()))
         return@drawBehind
     }
+    val glow = activeAlpha.coerceIn(0f, 1f)
     val isLight = surfaceColor.luminance() > 0.5f
-    drawRoundRect(surfaceColor.copy(alpha = if (active) (if (isLight) 0.96f else 0.92f) else (if (isLight) 0.78f else 0.55f)), cornerRadius = cr)
-    if (active) {
+    val idleSurf = if (isLight) 0.78f else 0.55f
+    val activeSurf = if (isLight) 0.96f else 0.92f
+    drawRoundRect(surfaceColor.copy(alpha = idleSurf + (activeSurf - idleSurf) * glow), cornerRadius = cr)
+    if (glow > 0.01f) {
         val cx = w * pilotOriginXFraction
         val cy = h * 0.5f
         val radius = maxOf(w * 0.72f, h * 1.15f)
         drawRoundRect(
             brush = Brush.radialGradient(
-                0.0f to accentColor.copy(alpha = if (isLight) 0.24f else 0.21f),
-                0.45f to accentColor.copy(alpha = if (isLight) 0.08f else 0.06f),
+                0.0f to accentColor.copy(alpha = (if (isLight) 0.24f else 0.21f) * glow),
+                0.45f to accentColor.copy(alpha = (if (isLight) 0.08f else 0.06f) * glow),
                 1.0f to Color.Transparent,
                 center = Offset(cx, cy),
                 radius = radius,
@@ -134,8 +188,9 @@ fun Modifier.backlitKeySurface(
     }
     if (!isCircle) {
         val pad = 2.dp.toPx()
+        val topBevelAlpha = if (isLight) 0.55f else 0.05f + 0.04f * glow
         drawLine(
-            Color.White.copy(alpha = if (isLight) 0.55f else if (active) 0.09f else 0.05f),
+            Color.White.copy(alpha = topBevelAlpha),
             Offset(pad, 1.dp.toPx()), Offset(w - pad, 1.dp.toPx()), strokeWidth = 1f,
         )
         drawLine(
@@ -143,7 +198,11 @@ fun Modifier.backlitKeySurface(
             Offset(pad, h - 1.dp.toPx()), Offset(w - pad, h - 1.dp.toPx()), strokeWidth = 1f,
         )
     }
-    val borderCol = if (active) accentColor.copy(alpha = if (isLight) 0.55f else 0.40f) else borderIdle.copy(alpha = 0.68f)
+    val borderCol = lerp(
+        borderIdle.copy(alpha = 0.68f),
+        accentColor.copy(alpha = if (isLight) 0.55f else 0.40f),
+        glow,
+    )
     drawRoundRect(borderCol, cornerRadius = cr, style = Stroke(1.dp.toPx()))
 }
 
@@ -152,17 +211,19 @@ fun Modifier.backlitKeySurface(
 fun engravedStyle(size: TextUnit = TextUnit(11f, TextUnitType.Sp)) =
     MaterialTheme.typography.labelMedium.merge(Readout).copy(fontSize = size, letterSpacing = TextUnit(0.08f, TextUnitType.Em))
 
-/** Piloto cuadrado con cavidad física legible cuando está apagado (1.23.1). */
+/** Piloto cuadrado con cavidad física legible cuando está apagado e inercia óptica LED (1.24.0). */
 @Composable
 fun PilotSquare(lit: Boolean, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, size: Dp = 7.dp) {
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(1.dp)
+    val led = rememberLedAlpha(lit)
     Box(
         modifier
             .requiredSize(size)
             .clip(shape)
-            .background(if (lit) color else cs.surfaceContainerLowest)
-            .then(if (!lit) Modifier.border(1.dp, cs.outline.copy(alpha = 0.55f), shape) else Modifier),
+            .background(cs.surfaceContainerLowest)
+            .then(if (led > 0.01f) Modifier.background(color.copy(alpha = led)) else Modifier)
+            .then(if (led < 0.99f) Modifier.border(1.dp, cs.outline.copy(alpha = 0.55f * (1f - led)), shape) else Modifier),
     )
 }
 
@@ -274,12 +335,15 @@ fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Mo
         role = Role.Switch,
         onValueChange = onCheckedChange,
     ) else Modifier
+    val ledAlpha = rememberLedAlpha(checked && enabled)
     Box(modifier.then(touch).height(48.dp), contentAlignment = Alignment.Center) {
         Row(
             Modifier
+                .tactilePressScale(interaction, enabled = enabled && onCheckedChange != null)
                 .clip(KeyShape)
                 .backlitKeySurface(
                     active = checked && enabled,
+                    activeAlpha = ledAlpha,
                     enabled = enabled,
                     accentColor = cs.primary,
                     surfaceColor = cs.surfaceContainerLow,
@@ -421,17 +485,107 @@ fun BraunSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifie
     }
 }
 
-/** Barra de escaneo discreta estilo Braun (3 dp) en lugar de la barra verde gruesa de Material (1.23.1). */
+/**
+ * Banco de teclas mutuamente excluyentes en lenguaje Braun (1.24.0):
+ * sustituye por completo a SegmentedButton de Material en Ecualizador, Temporizador y Ajustes.
+ */
 @Composable
-fun BraunScanBar(modifier: Modifier = Modifier) {
+fun <T> SegmentedKeyBank(
+    items: List<T>,
+    selected: T,
+    labelOf: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    descriptionOf: (@Composable (T) -> String)? = null,
+    fontSizeSp: Float = 10f,
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items.forEach { item ->
+            val isSelected = item == selected
+            val interaction = remember { MutableInteractionSource() }
+            val ledAlpha = rememberLedAlpha(isSelected)
+            val label = labelOf(item)
+            val desc = if (descriptionOf != null) descriptionOf(item) else null
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .selectable(
+                        selected = isSelected,
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(item) },
+                    )
+                    .semantics(mergeDescendants = true) {
+                        if (desc != null) contentDescription = desc
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .tactilePressScale(interaction, enabled = true)
+                        .clip(KeyShape)
+                        .backlitKeySurface(
+                            active = isSelected,
+                            activeAlpha = ledAlpha,
+                            enabled = true,
+                            accentColor = cs.primary,
+                            surfaceColor = cs.surfaceContainerLow,
+                            borderIdle = cs.outline,
+                            borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+                        )
+                        .indication(interaction, LocalIndication.current)
+                        .padding(horizontal = 6.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    PilotSquare(isSelected, size = 6.dp)
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        label.uppercase(java.util.Locale.ROOT),
+                        style = engravedStyle(TextUnit(fontSizeSp, TextUnitType.Sp)),
+                        color = cs.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Barra de progreso o escaneo discreta estilo Braun (3 dp) en toda la app (1.23.1; curva orgánica y modo
+ * determinado en 1.24.0 para Diagnóstico).
+ */
+@Composable
+fun BraunScanBar(modifier: Modifier = Modifier, progress: Float? = null) {
     val cs = MaterialTheme.colorScheme
     val still = rememberReduceMotion()
+    if (progress != null) {
+        val clamped = progress.coerceIn(0f, 1f)
+        val animated by animateFloatAsState(
+            targetValue = clamped,
+            animationSpec = tween(durationMillis = if (still) 0 else 180, easing = EmilEaseOut),
+            label = "scanDet",
+        )
+        val frac = if (still) clamped else animated
+        Canvas(modifier.fillMaxWidth().height(3.dp)) {
+            drawRect(cs.surfaceContainerHighest, size = Size(size.width, size.height))
+            if (frac > 0f) drawRect(cs.primary.copy(alpha = 0.78f), size = Size(size.width * frac, size.height))
+        }
+        return
+    }
     val phase = if (still) 0.5f else run {
         val tr = rememberInfiniteTransition(label = "scan")
         val v by tr.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(1_400, easing = LinearEasing), RepeatMode.Reverse),
+            animationSpec = infiniteRepeatable(tween(1_400, easing = EmilEaseInOut), RepeatMode.Reverse),
             label = "scanPos",
         )
         v

@@ -5,21 +5,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import io.github.soundtouchradio.ui.components.Button
+import io.github.soundtouchradio.ui.components.SegmentedKeyBank
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -45,12 +37,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.github.soundtouchradio.player.SleepPlan
 import io.github.soundtouchradio.player.SleepState
-import io.github.soundtouchradio.ui.theme.Tabular
+import androidx.compose.ui.res.stringResource
+import io.github.soundtouchradio.R
 import java.text.DateFormat
 import java.util.Date
 
 /** «Apagar en…»: chips de minutos, bajada gradual opcional, una única acción verde. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepSheet(active: SleepState?, onStart: (Int, Boolean) -> Unit, onCancel: () -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -74,17 +67,16 @@ fun SleepSheet(active: SleepState?, onStart: (Int, Boolean) -> Unit, onCancel: (
             }
             // Contenido desplazable y «Iniciar» fijo debajo: siempre visible, también con fuente grande (1.9.2).
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            // Una sola fila: selector segmentado de Material, minutos en cifras tabulares.
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                SleepPlan.CHOICES.forEachIndexed { i, m ->
-                    SegmentedButton(
-                        selected = minutes == m, onClick = { minutes = m },
-                        shape = SegmentedButtonDefaults.itemShape(i, SleepPlan.CHOICES.size, baseShape = io.github.soundtouchradio.ui.components.KeyShape),
-                        icon = {},
-                        modifier = Modifier.semantics { contentDescription = "$m minutos" },
-                    ) { Text("$m", style = MaterialTheme.typography.labelLarge.merge(Tabular)) }
-                }
-            }
+            // Banco de teclas unificado Braun (1.24.0) con TalkBack internacionalizado.
+            SegmentedKeyBank(
+                items = SleepPlan.CHOICES,
+                selected = minutes,
+                labelOf = { "$it" },
+                descriptionOf = { stringResource(R.string.ui_sleep_minutos_desc, it) },
+                onSelect = { minutes = it },
+                modifier = Modifier.padding(horizontal = 24.dp),
+                fontSizeSp = 11f,
+            )
             Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_minutos), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
                 modifier = Modifier.padding(start = 24.dp, top = 6.dp, bottom = 4.dp))
             ListItem(

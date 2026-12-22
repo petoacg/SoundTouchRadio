@@ -89,6 +89,13 @@ val Tabular = Readout
 /** Frases con cifras (avisos, horas dentro de una frase): Roboto con cifras tabulares, sin pasar a mono. */
 val ProseNumbers = TextStyle(fontFeatureSettings = "tnum")
 
+/**
+ * Testigo de red eléctrica de ⏻ en estado APAGADO (1.22.0; centralizado en Theme.kt en 1.24.0):
+ * blanco cálido / marfil muy tenue, inconfundible frente al verde encendido, al ámbar y al rojo.
+ */
+@Composable
+fun mainsStandbyColor(): Color = if (isSystemInDarkTheme()) Color(0xFFD8D4C8) else Color(0xFF7B786E)
+
 @Composable
 fun SoundTouchRadioTheme(dynamicColor: Boolean, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()

@@ -38,49 +38,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** WATCHING: el usuario está en el panel de Wi-Fi de Android y la app espera, comprobando cada 2 s, a que el móvil entre en la red del altavoz. */
-enum class WifiStage { INTRO, WATCHING, CONNECTING, CHOOSE, SENDING, WAITING, FINDING, DONE, FAILED }
-
-data class WifiSetupUi(
-    val stage: WifiStage = WifiStage.INTRO,
-    val steps: List<io.github.soundtouchradio.discovery.LinkStep> = WifiSetupSteps.initial(),
-    val deviceInfo: io.github.soundtouchradio.soundtouch.DeviceInfo? = null,
-    val networks: List<io.github.soundtouchradio.soundtouch.WifiNetwork> = emptyList(),
-    val surveyFailed: Boolean = false,
-    /** El altavoz devolvió su propia lista de redes: lo que no está en ella, no lo ve (1.9.3). */
-    val speakerSurveyOk: Boolean = false,
-    val chosenSsid: String? = null,
-    val secondsLeft: Int = 0,
-    val report: LinkReport? = null,
-    /** Fallo por permiso «Dispositivos cercanos» denegado: la UI ofrece abrir los ajustes de la app. */
-    val permissionDenied: Boolean = false,
-    /** Segundos que lleva esperando a la red del altavoz (etapa WATCHING). */
-    val watchedSeconds: Int = 0,
-    /** Escaneando redes (altavoz + móvil) tras «Actualizar». */
-    val refreshing: Boolean = false,
-    /** Paso 5 falló y el altavoz sigue en su propia red: se puede corregir y volver a enviar. */
-    val stillInSetup: Boolean = false,
-)
-
-object WifiSetupSteps {
-    fun initial() = listOf(
-        io.github.soundtouchradio.discovery.LinkStep(Txt.s(R.string.ui_modo_configuracion)),
-        io.github.soundtouchradio.discovery.LinkStep(Txt.s(R.string.ui_conectar_con_el_altavoz)),
-        io.github.soundtouchradio.discovery.LinkStep(Txt.s(R.string.ui_tu_red_wi_fi)),
-        io.github.soundtouchradio.discovery.LinkStep(Txt.s(R.string.ui_enviar_y_esperar)),
-        io.github.soundtouchradio.discovery.LinkStep(Txt.s(R.string.ui_encontrar_y_vincular)),
-    )
-}
-
-/** Buscador de emisoras (directorio radio-browser.info). */
-data class SearchUi(
-    val query: io.github.soundtouchradio.directory.RbQuery = io.github.soundtouchradio.directory.RbQuery(),
-    val loading: Boolean = false,
-    val results: List<io.github.soundtouchradio.directory.RbStation> = emptyList(),
-    val error: String? = null,
-    val searched: Boolean = false,
-)
-
 data class Snack(val message: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
 
 data class DiscoveryUi(val scanning: Boolean = false, val candidates: List<Candidate> = emptyList(), val scannedOnce: Boolean = false)
@@ -286,94 +243,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelSleep() { if (phoneMode()) c.phone.cancelSleep(null) else c.sleep.cancel() }
 
-    // --- Despertador ------------------------------------------------------------------------
+    // --- Despertador (delegado a AlarmCoordinator en 1.24.0) --------------------------------
 
-    /** Guarda y programa en el sistema. Al activarlo sin emisora/altavoz, se completan con los actuales. */
-    fun saveAlarm(a: io.github.soundtouchradio.data.AlarmSettings, announce: Boolean = false) {
-        val filled = a.copy(
-            stationId = a.stationId ?: presets.value.firstOrNull { it != null }?.id ?: stations.value.firstOrNull()?.id,
-            speakerId = a.speakerId ?: activeSpeaker.value?.id,
-        )
-        c.settings.update { it.copy(alarm = filled) }
-        reschedule(announce && filled.enabled, io.github.soundtouchradio.player.AlarmPlan.nextTrigger(filled, java.time.ZonedDateTime.now()))
-    }
+    private val alarmCoordinator = AlarmCoordinator(
+        app = app,
+        c = c,
+        presets = { presets.value },
+        stations = { stations.value },
+        activeSpeaker = { activeSpeaker.value },
+        settings = { settings.value },
+        snack = ::snack,
+    )
 
-    /**
-     * Alarma «Una vez». Al activarla por primera vez toma la emisora y el volumen del despertador semanal
-     * y, si no tiene fecha (o ya pasó), mañana.
-     */
-    fun saveOnce(o: io.github.soundtouchradio.data.OnceAlarm, announce: Boolean = false) {
-        val now = java.time.ZonedDateTime.now()
-        val weekly = settings.value.alarm
-        val stale = o.date == null || runCatching { java.time.LocalDate.parse(o.date) < now.toLocalDate() }.getOrDefault(true)
-        val filled = o.copy(
-            date = if (stale) io.github.soundtouchradio.player.AlarmPlan.defaultOnceDate(now) else o.date,
-            stationId = o.stationId ?: weekly.stationId ?: presets.value.firstOrNull { it != null }?.id ?: stations.value.firstOrNull()?.id,
-        )
-        c.settings.update { s ->
-            s.copy(once = filled, alarm = if (s.alarm.speakerId == null) s.alarm.copy(speakerId = activeSpeaker.value?.id) else s.alarm)
-        }
-        val next = io.github.soundtouchradio.player.AlarmPlan.nextOnce(filled, now)
-        reschedule(announce && filled.enabled, next)
-        if (announce && filled.enabled && next == null) snack(Snack(Txt.s(R.string.ui_esa_hora_ya_ha_pasado_2)))
-    }
+    fun saveAlarm(a: io.github.soundtouchradio.data.AlarmSettings, announce: Boolean = false) = alarmCoordinator.saveAlarm(a, announce)
+    fun saveOnce(o: io.github.soundtouchradio.data.OnceAlarm, announce: Boolean = false) = alarmCoordinator.saveOnce(o, announce)
+    fun testAlarm(once: Boolean = false) = alarmCoordinator.testAlarm(once)
+    fun canScheduleExactAlarm(): Boolean = alarmCoordinator.canScheduleExactAlarm()
 
-    private fun reschedule(announce: Boolean, next: java.time.ZonedDateTime?) {
-        io.github.soundtouchradio.AlarmScheduler.schedule(getApplication(), settings.value)
-        if (announce && next != null) snack(Snack(io.github.soundtouchradio.player.AlarmPlan.nextLabel(next, java.time.ZonedDateTime.now()) + "."))
-    }
+    // --- Buscar emisoras (delegado a DirectoryCoordinator en 1.24.0) ------------------------
 
-    fun testAlarm(once: Boolean = false) {
-        val id = if (once) settings.value.once.stationId ?: settings.value.alarm.stationId else settings.value.alarm.stationId
-        if (id == null) return snack(Snack(Txt.s(R.string.ui_elige_una_emisora_para_el)))
-        io.github.soundtouchradio.AlarmService.start(getApplication(), test = true,
-            kind = if (once) io.github.soundtouchradio.player.AlarmPlan.Kind.ONCE else io.github.soundtouchradio.player.AlarmPlan.Kind.WEEKLY)
-        snack(Snack(Txt.s(R.string.ui_probando_el_despertador_encender_poner)))
-    }
+    private val directoryCoordinator = DirectoryCoordinator(
+        scope = viewModelScope,
+        c = c,
+        stations = { stations.value },
+        playStation = ::play,
+        snack = ::snack,
+    )
 
-    fun canScheduleExactAlarm(): Boolean = io.github.soundtouchradio.AlarmScheduler.canScheduleExact(getApplication())
-
-    // --- Buscar emisoras (directorio) ----------------------------------------------
-
-    private val _search = MutableStateFlow(SearchUi())
-    val search: StateFlow<SearchUi> = _search
-    private var searchJob: Job? = null
-
-    /** Solo aquí se conecta la app al directorio: cuando el usuario busca. */
-    fun searchStations(q: io.github.soundtouchradio.directory.RbQuery) {
-        searchJob?.cancel()
-        _search.update { it.copy(query = q, loading = true, error = null) }
-        searchJob = viewModelScope.launch {
-            val r = runCatching { c.directory.search(q) }
-            _search.update {
-                it.copy(loading = false, searched = true,
-                    results = r.getOrDefault(emptyList()),
-                    error = r.exceptionOrNull()?.let { e -> e.message ?: Txt.s(R.string.ui_no_se_pudo_consultar_el) })
-            }
-        }
-    }
-
-    /** Identificador temporal para probar sin guardar: la luz piloto de la fila sigue a esta emisora. */
-    fun directoryTrialId(s: io.github.soundtouchradio.directory.RbStation) = "rb:" + s.stationuuid
-
-    fun tryDirectoryStation(s: io.github.soundtouchradio.directory.RbStation) =
-        play(Station(id = directoryTrialId(s), name = s.name.trim(), url = s.streamUrl))
-
-    /** Guarda la emisora (si ya existe esa URL, la reutiliza) y, si se pide, la pone en una tecla. */
-    fun saveDirectoryStation(s: io.github.soundtouchradio.directory.RbStation, presetSlot: Int?, playedUrl: String? = null) {
-        // Si la prueba sonó por la versión http, se guarda esa (la https no suena en el SoundTouch).
-        val url = playedUrl ?: s.streamUrl
-        val existing = stations.value.firstOrNull { it.url.equals(url, ignoreCase = true) || it.url.equals(s.streamUrl, ignoreCase = true) }
-        val st = existing ?: Station(name = s.name.trim().take(60), url = url,
-            codec = s.codec.uppercase().takeIf { it.isNotBlank() }, bitrateKbps = s.bitrate.takeIf { it > 0 })
-        if (existing == null) c.stations.upsert(st)
-        presetSlot?.let { c.settings.assignPreset(it, st.id) }
-        snack(Snack(buildString {
-            append(if (existing == null) Txt.s(R.string.ui_guardada_2, st.name) else Txt.s(R.string.ui_ya_estaba_guardada, st.name))
-            presetSlot?.let { append(Txt.s(R.string.ui_tecla, it + 1)) }
-            append(".")
-        }))
-    }
+    val search: StateFlow<SearchUi> get() = directoryCoordinator.search
+    fun searchStations(q: io.github.soundtouchradio.directory.RbQuery) = directoryCoordinator.searchStations(q)
+    fun directoryTrialId(s: io.github.soundtouchradio.directory.RbStation) = directoryCoordinator.directoryTrialId(s)
+    fun tryDirectoryStation(s: io.github.soundtouchradio.directory.RbStation) = directoryCoordinator.tryDirectoryStation(s)
+    fun saveDirectoryStation(s: io.github.soundtouchradio.directory.RbStation, presetSlot: Int?, playedUrl: String? = null) =
+        directoryCoordinator.saveDirectoryStation(s, presetSlot, playedUrl)
 
     // --- Reproducción ---------------------------------------------------------------
 
@@ -674,250 +576,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (settings.value.activeSpeakerId == id) c.settings.update { it.copy(activeSpeakerId = null) }
     }
 
-    // --- Configurar la Wi-Fi del altavoz (modo AP) ----------------------------------------
+    // --- Configurar la Wi-Fi del altavoz (delegado a WifiSetupCoordinator en 1.24.0) --------
 
-    private val _wifi = MutableStateFlow(WifiSetupUi())
-    val wifi: StateFlow<WifiSetupUi> = _wifi
-    private var wifiJob: Job? = null
-    private val WATCH_MS = 180_000L
-    private var setupApi: io.github.soundtouchradio.soundtouch.SpeakerSetupApi? = null
-    val wifiInAppConnect: Boolean get() = c.apConnector.supportsInAppConnect
+    private val wifiCoordinator = WifiSetupCoordinator(
+        scope = viewModelScope,
+        c = c,
+        onLinkReport = { _link.value = it },
+        useLinked = ::useLinked,
+        renameSpeaker = ::renameSpeaker,
+        snack = ::snack,
+    )
 
-    private fun step(i: Int, state: io.github.soundtouchradio.discovery.StepState, detail: String? = null) =
-        _wifi.update { w -> w.copy(steps = w.steps.mapIndexed { idx, s -> if (idx == i) s.copy(state = state, detail = detail) else s }) }
-
-    private fun wifiFail(i: Int, why: String) {
-        step(i, io.github.soundtouchradio.discovery.StepState.FAILED, why)
-        _wifi.update { it.copy(stage = WifiStage.FAILED) }
-        c.apConnector.release()
-    }
-
-    fun wifiPermissionDenied() {
-        _wifi.value = WifiSetupUi()
-        step(0, io.github.soundtouchradio.discovery.StepState.OK, Txt.s(R.string.ui_indicador_wi_fi_ambar_fijo))
-        step(1, io.github.soundtouchradio.discovery.StepState.FAILED,
-            Txt.s(R.string.ui_sin_permiso_de_dispositivos_cercanos))
-        _wifi.update { it.copy(stage = WifiStage.FAILED, permissionDenied = true) }
-    }
-
-    fun wifiReset() { wifiJob?.cancel(); c.apConnector.release(); setupApi = null; speakerNets = emptyList(); _wifi.value = WifiSetupUi() }
-
-    /** ¿Responde el altavoz en modo configuración (192.0.2.1:8090) a través de esta red concreta? */
-    private suspend fun probeAp(n: android.net.Network): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val client = c.lan.newBuilder().socketFactory(n.socketFactory)
-            .callTimeout(2, java.util.concurrent.TimeUnit.SECONDS).build()
-        runCatching {
-            client.newCall(okhttp3.Request.Builder().url("http://${io.github.soundtouchradio.soundtouch.WifiSetupXml.AP_HOST}:8090/info").build())
-                .execute().use { it.isSuccessful }
-        }.getOrDefault(false)
-    }
-
-    /**
-     * Pasos 1–3. Dos puertas, un solo flujo: si el móvil ya está en la red del altavoz (conectado desde Ajustes),
-     * se usa esa; si no, se pide a Android con su diálogo. Después: comprobar que es un SoundTouch y pedirle las redes.
-     */
-    fun wifiConnect() {
-        wifiJob?.cancel()
-        _wifi.value = WifiSetupUi(stage = WifiStage.CONNECTING)
-        step(0, io.github.soundtouchradio.discovery.StepState.OK, Txt.s(R.string.ui_indicador_wi_fi_ambar_fijo))
-        step(1, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_buscando_la_red_del_altavoz))
-        wifiJob = viewModelScope.launch {
-            val joined = c.apConnector.findJoinedSpeakerNetwork { probeAp(it) }
-            val network = joined ?: run {
-                step(1, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_acepta_el_aviso_de_android))
-                try { c.apConnector.connect() } catch (e: Exception) {
-                    return@launch wifiFail(1, e.message ?: Txt.s(R.string.ui_no_se_pudo_conectar_con))
-                }
-            }
-            continueOnSpeakerNetwork(network, viaSettings = joined != null)
-        }
-    }
-
-    private fun atConnectStep(): Boolean {
-        val w = _wifi.value
-        return w.stage == WifiStage.INTRO || w.stage == WifiStage.WATCHING ||
-            (w.stage == WifiStage.FAILED && w.steps.getOrNull(1)?.state == io.github.soundtouchradio.discovery.StepState.FAILED)
-    }
-
-    /**
-     * Vía principal, como la app de Bose: el usuario abre el panel de Wi-Fi, elige la red «Bose…» del altavoz y responde «Sí»
-     * a «¿Quieres mantener la conexión?». Mientras, la app comprueba cada 2 s durante 3 min y sigue sola al encontrarlo.
-     */
-    fun wifiWatch() {
-        if (!atConnectStep()) return
-        wifiJob?.cancel()
-        c.apConnector.release()
-        _wifi.value = WifiSetupUi(stage = WifiStage.WATCHING)
-        step(0, io.github.soundtouchradio.discovery.StepState.OK, Txt.s(R.string.ui_indicador_wi_fi_ambar_fijo))
-        step(1, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_esperando_a_que_el_movil_2))
-        wifiJob = viewModelScope.launch {
-            val started = System.currentTimeMillis()
-            val joined = io.github.soundtouchradio.discovery.pollUntil(WATCH_MS, 2_000) {
-                _wifi.update { it.copy(watchedSeconds = ((System.currentTimeMillis() - started) / 1000).toInt()) }
-                c.apConnector.findJoinedSpeakerNetwork { probeAp(it) }
-            } ?: return@launch wifiFail(1,
-                Txt.s(R.string.ui_el_movil_no_llego_a) +
-                    Txt.s(R.string.ui_toca_el_aviso_y_elige))
-            _wifi.update { it.copy(stage = WifiStage.CONNECTING) }
-            continueOnSpeakerNetwork(joined, viaSettings = true)
-        }
-    }
-
-    /**
-     * Al volver a la app: si no hay nada en marcha y el asistente está en el paso 2, comprobar en silencio durante
-     * 3 min (no una sola vez: Android puede seguir en «Obteniendo dirección IP…» al volver).
-     */
-    fun wifiAutoDetect() {
-        if (!atConnectStep() || wifiJob?.isActive == true) return
-        wifiJob = viewModelScope.launch {
-            val joined = io.github.soundtouchradio.discovery.pollUntil(WATCH_MS, 2_000) {
-                c.apConnector.findJoinedSpeakerNetwork { probeAp(it) }
-            } ?: return@launch
-            _wifi.value = WifiSetupUi(stage = WifiStage.CONNECTING)
-            step(0, io.github.soundtouchradio.discovery.StepState.OK, Txt.s(R.string.ui_indicador_wi_fi_ambar_fijo))
-            step(1, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_red_del_altavoz_encontrada))
-            continueOnSpeakerNetwork(joined, viaSettings = true)
-        }
-    }
-
-    private suspend fun continueOnSpeakerNetwork(network: android.net.Network, viaSettings: Boolean) {
-        val client = c.lan.newBuilder().socketFactory(network.socketFactory).build()
-        val api = io.github.soundtouchradio.soundtouch.SpeakerSetupApi(client, c.log).also { setupApi = it }
-        // El DHCP del altavoz puede tardar unos segundos: tres intentos.
-        var info: io.github.soundtouchradio.soundtouch.DeviceInfo? = null
-        for (i in 1..3) { info = runCatching { api.info() }.getOrNull(); if (info != null) break; kotlinx.coroutines.delay(2_000) }
-        if (info == null) return wifiFail(1, Txt.s(R.string.ui_conectado_a_la_red_pero))
-        step(1, io.github.soundtouchradio.discovery.StepState.OK,
-            listOf(info.type, info.name).distinct().joinToString(" · ") + if (viaSettings) Txt.s(R.string.ui_desde_el_panel_de_wi) else Txt.s(R.string.ui_conexion_automatica))
-        step(2, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_el_altavoz_esta_buscando_redes))
-        _wifi.update { it.copy(deviceInfo = info) }
-        loadNetworks(api)
-    }
-
-    private var speakerNets: List<io.github.soundtouchradio.soundtouch.WifiNetwork> = emptyList()
-
-    /** Paso 3: redes del altavoz (su escaneo) + las del móvil, en una sola lista. */
-    private suspend fun loadNetworks(api: io.github.soundtouchradio.soundtouch.SpeakerSetupApi) {
-        _wifi.update { it.copy(refreshing = true) }
-        step(2, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_el_altavoz_esta_buscando_redes))
-        val fromSpeaker = runCatching { api.survey() }.getOrNull()
-        if (fromSpeaker != null) speakerNets = fromSpeaker
-        mergeWithPhone()
-        _wifi.update { it.copy(stage = WifiStage.CHOOSE, refreshing = false) }
-        step(2, io.github.soundtouchradio.discovery.StepState.RUNNING, when {
-            _wifi.value.surveyFailed -> Txt.s(R.string.ui_no_llego_ninguna_lista_escribe)
-            fromSpeaker == null -> Txt.s(R.string.ui_redes_que_ve_el_movil)
-            else -> Txt.s(R.string.ui_elige_tu_red_y_escribe)
-        })
-    }
-
-    /** Añade las redes que ve el móvil. La UI la llama también al conceder «Dispositivos cercanos». */
-    fun wifiMergePhoneNetworks() { if (_wifi.value.stage == WifiStage.CHOOSE) mergeWithPhone() }
-
-    private fun mergeWithPhone() {
-        val merged = io.github.soundtouchradio.soundtouch.WifiSetupXml.mergeNetworks(speakerNets, c.apConnector.phoneScan())
-        val surveyOk = speakerNets.isNotEmpty()
-        _wifi.update { it.copy(networks = merged, speakerSurveyOk = surveyOk, surveyFailed = merged.none { n -> !(n.only5GHz && surveyOk) }) }
-    }
-
-    /** «Actualizar»: vuelve a pedir las redes al altavoz y al móvil. */
-    fun wifiRefreshNetworks() {
-        val api = setupApi ?: return
-        if (_wifi.value.stage != WifiStage.CHOOSE || _wifi.value.refreshing) return
-        wifiJob?.cancel()
-        wifiJob = viewModelScope.launch { loadNetworks(api) }
-    }
-
-    /** Tras un fallo al enviar o al unirse: volver a «Tu red» con la misma red elegida (la contraseña se vuelve a escribir). */
-    fun wifiBackToChoose() {
-        if (setupApi == null) return wifiReset()
-        wifiJob?.cancel()
-        _wifi.update { it.copy(stage = WifiStage.CHOOSE, stillInSetup = false, report = null) }
-        for (i in 3..4) step(i, io.github.soundtouchradio.discovery.StepState.PENDING)
-        step(2, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_revisa_la_red_y_escribe))
-    }
-
-    /** Pasos 4–5: enviar credenciales, soltar la red del altavoz, esperar y encontrarlo en casa por su identificador. */
-    fun wifiSend(ssid: String, password: String) {
-        val api = setupApi ?: return
-        val apInfo = _wifi.value.deviceInfo ?: return
-        val net = _wifi.value.networks.firstOrNull { it.ssid == ssid }
-        val security = io.github.soundtouchradio.soundtouch.WifiSetupXml.chooseSecurity(
-            net ?: if (password.isEmpty()) io.github.soundtouchradio.soundtouch.WifiNetwork(ssid, null, false, emptyList()) else null)
-        wifiJob?.cancel()
-        _wifi.update { it.copy(stage = WifiStage.SENDING, chosenSsid = ssid) }
-        step(2, io.github.soundtouchradio.discovery.StepState.OK, "«$ssid»")
-        step(3, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_enviando_a, apInfo.name))
-        wifiJob = viewModelScope.launch {
-            val outcome = try { api.sendProfile(ssid, password, security) } catch (e: Exception) {
-                val rejected = e is io.github.soundtouchradio.soundtouch.SoundTouchException && e.cause == null
-                return@launch wifiFail(3, if (rejected)
-                    Txt.s(R.string.ui_el_altavoz_rechazo_los_datos)
-                else Txt.s(R.string.ui_el_movil_ya_no_llega) +
-                    Txt.s(R.string.ui_si_sigue_igual_empezar_de))
-            }
-            // Cerrar la configuración siempre, también sin respuesta: si no, el altavoz se queda en su propia red.
-            api.leaveSetup()
-            c.apConnector.release()   // el móvil vuelve a la Wi-Fi de casa
-            _wifi.update { it.copy(stage = WifiStage.WAITING) }
-            val joining = if (outcome == io.github.soundtouchradio.soundtouch.SendOutcome.NO_ANSWER)
-                Txt.s(R.string.ui_probando_el_altavoz_corta_su, ssid) else Txt.s(R.string.ui_uniendose_a, ssid)
-            for (s in 30 downTo 1) {
-                _wifi.update { it.copy(secondsLeft = s) }
-                if (s == 30) step(3, io.github.soundtouchradio.discovery.StepState.RUNNING, joining)
-                kotlinx.coroutines.delay(1_000)
-            }
-            step(3, io.github.soundtouchradio.discovery.StepState.OK, Txt.s(R.string.ui_datos_enviados_a, apInfo.name))
-            _wifi.update { it.copy(stage = WifiStage.FINDING, secondsLeft = 0) }
-            step(4, io.github.soundtouchradio.discovery.StepState.RUNNING, Txt.s(R.string.ui_buscando_a_en_tu_red, apInfo.name))
-            val found = findSpeaker(apInfo, timeoutMs = 120_000) ?: run {
-                // ¿Sigue en modo configuración? Entonces no pudo unirse: contraseña o red.
-                val ap = c.apConnector.findJoinedSpeakerNetwork { probeAp(it) }
-                if (ap != null) {
-                    setupApi = io.github.soundtouchradio.soundtouch.SpeakerSetupApi(c.lan.newBuilder().socketFactory(ap.socketFactory).build(), c.log)
-                    _wifi.update { it.copy(stillInSetup = true) }
-                    return@launch wifiFail(4, Txt.s(R.string.ui_sigue_en_su_propia_red, apInfo.name, ssid) +
-                        Txt.s(R.string.ui_lo_habitual_contrasena_incorrecta_o))
-                }
-                return@launch wifiFail(4, Txt.s(R.string.ui_no_aparece_en_tu_red) +
-                    Txt.s(R.string.ui_si_esta_blanco_prueba_vincular))
-            }
-            val report = c.linker.check(found) { r -> _wifi.update { it.copy(report = r) } }
-            if (report.usable) {
-                step(4, io.github.soundtouchradio.discovery.StepState.OK, Txt.s(R.string.ui_listo_para_usar, found.host))
-                _wifi.update { it.copy(stage = WifiStage.DONE, report = report) }
-            } else wifiFail(4, Txt.s(R.string.ui_esta_en_tu_red_pero, found.host))
-        }
-    }
-
-    /** Descubre en la LAN y compara deviceID/MAC con lo que dio el altavoz en modo AP (la IP cambia). */
-    private suspend fun findSpeaker(ap: io.github.soundtouchradio.soundtouch.DeviceInfo, timeoutMs: Long): Candidate? {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        val tried = mutableSetOf<String>()
-        while (System.currentTimeMillis() < deadline) {
-            val cands = mutableListOf<Candidate>()
-            runCatching { c.discovery.discover(5_000).collect { cands += it } }
-            for (cand in cands.distinctBy { it.host }) {
-                if (cand.host in tried && cand.via != FoundVia.MDNS) continue
-                tried += cand.host
-                val info = runCatching { io.github.soundtouchradio.soundtouch.SoundTouchApi.forHost(cand.host, c.lan, c.log).info() }.getOrNull() ?: continue
-                if (io.github.soundtouchradio.soundtouch.WifiSetupXml.sameSpeaker(ap, info)) return cand
-            }
-            kotlinx.coroutines.delay(3_000)
-        }
-        return null
-    }
-
-    /** Termina: vincula el altavoz y, si se cambió el nombre propuesto, se lo pone en el propio altavoz (API /name). */
-    fun wifiUseSpeaker(name: String?) {
-        val r = _wifi.value.report ?: return
-        val rec = r.toRecord(manual = false, now = System.currentTimeMillis()) ?: return
-        _link.value = r
-        useLinked(manual = false)
-        val wanted = name?.trim().orEmpty()
-        if (wanted.isNotEmpty() && wanted != rec.name) renameSpeaker(rec.id, wanted) { err -> if (err != null) snack(Snack(err)) }
-        wifiReset()
-    }
+    val wifi: StateFlow<WifiSetupUi> get() = wifiCoordinator.wifi
+    val wifiInAppConnect: Boolean get() = wifiCoordinator.inAppConnect
+    fun wifiPermissionDenied() = wifiCoordinator.permissionDenied()
+    fun wifiReset() = wifiCoordinator.reset()
+    fun wifiConnect() = wifiCoordinator.connect()
+    fun wifiWatch() = wifiCoordinator.watch()
+    fun wifiAutoDetect() = wifiCoordinator.autoDetect()
+    fun wifiMergePhoneNetworks() = wifiCoordinator.mergePhoneNetworks()
+    fun wifiRefreshNetworks() = wifiCoordinator.refreshNetworks()
+    fun wifiBackToChoose() = wifiCoordinator.backToChoose()
+    fun wifiSend(ssid: String, password: String) = wifiCoordinator.send(ssid, password)
+    fun wifiUseSpeaker(name: String?) = wifiCoordinator.useSpeaker(name)
 
     // --- Ajustes -------------------------------------------------------------------
 

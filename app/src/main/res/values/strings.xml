@@ -745,4 +745,5 @@
     <string name="ui_no_suena_en_destino">No se reproduce en %1$s. Prueba otra emisora.</string>
     <string name="ui_probando_en_destino">Probando en %1$s…</string>
     <string name="ui_probar_emisora">Probar emisora</string>
+    <string name="ui_sleep_minutos_desc">%1$d minutos</string>
 </resources>

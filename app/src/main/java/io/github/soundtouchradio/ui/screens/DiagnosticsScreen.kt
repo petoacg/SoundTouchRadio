@@ -27,7 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import io.github.soundtouchradio.ui.components.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import io.github.soundtouchradio.ui.components.BraunScanBar
 import androidx.compose.material3.MaterialTheme
 import io.github.soundtouchradio.ui.components.OutlinedButton
 import androidx.compose.ui.Alignment
@@ -215,7 +215,7 @@ fun DiagnosticsScreen(vm: AppViewModel, snackbar: SnackbarHostState, onBack: () 
                 }
             }
             if (bench.running) {
-                LinearProgressIndicator(progress = { bench.current / bench.total.coerceAtLeast(1).toFloat() }, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                BraunScanBar(progress = bench.current / bench.total.coerceAtLeast(1).toFloat(), modifier = Modifier.padding(16.dp))
                 Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_probando_de, (bench.current).toString(), (bench.total).toString()), style = MaterialTheme.typography.bodyMedium.merge(io.github.soundtouchradio.ui.theme.ProseNumbers), modifier = Modifier.padding(horizontal = 16.dp))
             }
             bench.rows.forEach { r ->

@@ -164,12 +164,22 @@ fun PresetKey(
         Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
             // Muescas físicas permanentes en los 10 presets (1.23.0): las sombras apagadas nunca desaparecen.
             SegmentRing(level = if (playing && enabled) (level ?: 0) else 0, active = playing && enabled, modifier = Modifier.size(70.dp))
+            val presetInteraction = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .size(54.dp)
+                    .tactilePressScale(presetInteraction, enabled = enabled, pressedScale = 0.965f)
                     .clip(CircleShape)
                     .then(if (filled) Modifier.background(cs.secondaryContainer) else Modifier.border(1.dp, cs.outline, CircleShape))
-                    .combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick, onLongClickLabel = Txt.s(R.string.ui_cambiar_preset)),
+                    .combinedClickable(
+                        interactionSource = presetInteraction,
+                        indication = LocalIndication.current,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                        onLongClickLabel = Txt.s(R.string.ui_cambiar_preset),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -237,6 +247,7 @@ fun PowerButton(on: Boolean?, pending: Boolean, speakerName: String, onToggle: (
     val state = when { pending -> Txt.s(R.string.ui_cambiando); on == true -> Txt.s(R.string.ui_encendido); on == false -> Txt.s(R.string.ui_apagado); else -> Txt.s(R.string.ui_estado_desconocido) }
     val pilotColor = when { isOn -> cs.primary; on == false -> mainsOff; else -> cs.outlineVariant.copy(alpha = 0.45f) }
     val iconTint = if (on != null && !pending) cs.onSurface else cs.onSurfaceVariant
+    val ledAlpha = rememberLedAlpha(isOn)
     Box(
         modifier.height(48.dp)
             .clickable(interactionSource = interaction, indication = null, enabled = !pending, role = Role.Button, onClick = { onToggle(!isOn) })
@@ -244,9 +255,12 @@ fun PowerButton(on: Boolean?, pending: Boolean, speakerName: String, onToggle: (
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.clip(KeyShape)
+            Modifier
+                .tactilePressScale(interaction, enabled = !pending)
+                .clip(KeyShape)
                 .backlitKeySurface(
                     active = isOn,
+                    activeAlpha = ledAlpha,
                     enabled = on != null && !pending,
                     accentColor = cs.primary,
                     surfaceColor = cs.surfaceContainerLow,

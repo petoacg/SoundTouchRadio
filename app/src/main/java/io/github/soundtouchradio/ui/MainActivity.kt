@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import io.github.soundtouchradio.ui.components.EmilEaseOut
 import io.github.soundtouchradio.ui.components.rememberReduceMotion
 import io.github.soundtouchradio.ui.screens.DiagnosticsScreen
 import io.github.soundtouchradio.ui.screens.LinkScreen
@@ -65,7 +66,8 @@ private fun AppNav(vm: AppViewModel) {
     // así nadie queda atrapado en «Vincular altavoz» si instala la app sin un SoundTouch a mano.
     val start = "radio"
     val reduce = rememberReduceMotion()
-    val duration = if (reduce) 0 else 200
+    val enterDuration = if (reduce) 0 else 200
+    val exitDuration = if (reduce) 0 else 130
 
     LaunchedEffect(Unit) {
         vm.snacks.collect { s ->
@@ -79,9 +81,11 @@ private fun AppNav(vm: AppViewModel) {
     CompositionLocalProvider(LocalNavBarBottom provides navBottom) {
     NavHost(
         navController = nav, startDestination = start,
-        // Fade-through de Material; instantáneo con «Quitar animaciones».
-        enterTransition = { fadeIn(tween(duration)) }, exitTransition = { fadeOut(tween(duration)) },
-        popEnterTransition = { fadeIn(tween(duration)) }, popExitTransition = { fadeOut(tween(duration)) },
+        // Ritmo asimétrico Braun (1.24.0): 200 ms entrada / 130 ms salida; instantáneo con «Quitar animaciones».
+        enterTransition = { fadeIn(tween(enterDuration, easing = EmilEaseOut)) },
+        exitTransition = { fadeOut(tween(exitDuration, easing = EmilEaseOut)) },
+        popEnterTransition = { fadeIn(tween(enterDuration, easing = EmilEaseOut)) },
+        popExitTransition = { fadeOut(tween(exitDuration, easing = EmilEaseOut)) },
     ) {
         composable("radio") {
             RadioScreen(

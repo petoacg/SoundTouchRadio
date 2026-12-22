@@ -67,8 +67,23 @@
     "motion": [
       {
         "name": "fade-through",
-        "value": "fadeIn/fadeOut 200ms",
-        "purpose": "Cambio de pantalla; 0 ms con Quitar animaciones."
+        "value": "fadeIn 200ms / fadeOut 130ms EmilEaseOut",
+        "purpose": "Cambio de pantalla asimétrico; 0 ms con Quitar animaciones."
+      },
+      {
+        "name": "tactile-press",
+        "value": "scale 0.97 GPU (100ms in / 160ms out, EmilEaseOut)",
+        "purpose": "Respuesta táctil física en teclas sin desplazar geometría vecina."
+      },
+      {
+        "name": "led-optics",
+        "value": "90ms ON / 140ms OFF EmilEaseOut",
+        "purpose": "Inercia óptica real en pilotos, halos retroiluminados y corona de 11 muescas."
+      },
+      {
+        "name": "fader-spring",
+        "value": "spring(dampingRatio=0.88, stiffness=600)",
+        "purpose": "Asentamiento mecánico interrumpible en OutputDeck y VolumeBar."
       },
       {
         "name": "grille-pulse",
@@ -104,9 +119,17 @@
       "name": "BacklitKey",
       "kind": "button",
       "refersTo": "backlit-key",
-      "description": "Tecla ahumada retroiluminada años 80 (1.23.1): foco LED localizado tras el piloto, bisel 1 px, serigrafía neutra y cavidad física cuando el piloto está apagado.",
+      "description": "Tecla ahumada retroiluminada años 80 (1.24.0): foco LED localizado con inercia óptica (90/140 ms), micro-tacto GPU 0.97, bisel 1 px, serigrafía neutra y cavidad física.",
       "html": "<button class=\"backlit-key\"><span class=\"pilot\"></span>USAR</button>",
       "css": ".backlit-key{border-radius:4px;border:1px solid rgba(139,213,162,.4);background:radial-gradient(circle at 16% 50%,rgba(139,213,162,.21),transparent 72%),#1F2022;color:#E3E3E0;font-family:'IBM Plex Mono',monospace;letter-spacing:.08em}"
+    },
+    {
+      "name": "SegmentedKeyBank",
+      "kind": "segmented",
+      "refersTo": "segmented-key-bank",
+      "description": "Banco unificado de teclas mutuamente excluyentes Braun (1.24.0) usado en Ecualizador, Temporizador y Ajustes.",
+      "html": "<div class=\"key-bank\"><button class=\"backlit-key on\">NEUTRO</button><button class=\"backlit-key\">VOZ</button></div>",
+      "css": ".key-bank{display:flex;gap:6px}"
     }
   ],
   "narrative": {
