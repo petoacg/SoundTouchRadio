@@ -68,6 +68,28 @@ class PhonePlayer(
     private var preferredBtAddress: String? = null
     private var preferredBtName: String? = null
     private var preferredDevice: AudioDeviceInfo? = null
+    // Física mecánica (1.23.0): MUTE y Play/Pausa/Stop jamás mueven el tirador del volumen.
+    private var mutedLocal: Boolean = false
+    private var sleepFadeGain: Float = 1f
+    private val busVolume = mutableMapOf<OutputBus, Int>()
+    private var lastStreamRaw: Int? = null
+    private var routeTransitionUntilMs: Long = 0L
+
+    private fun applyPlayerGain() {
+        if (playerInitialized) player.volume = if (mutedLocal) 0f else sleepFadeGain
+    }
+
+    private fun markRouteTransition(ms: Long = 1_800L) {
+        routeTransitionUntilMs = System.currentTimeMillis() + ms
+    }
+
+    private fun syncStreamToBusVolume() {
+        val target = busVolume[bus] ?: return
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val raw = Math.round(target.coerceIn(0, 100) * max / 100f)
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, raw, 0) }
+        lastStreamRaw = raw
+    }
     private var playerInitialized = false
 
     val player: ExoPlayer by lazy {
@@ -105,8 +127,11 @@ class PhonePlayer(
 
     fun setBus(newBus: OutputBus, btAddress: String? = preferredBtAddress, btName: String? = preferredBtName) {
         if (newBus == OutputBus.WIFI) return
+        val busChanged = bus != newBus
         bus = newBus; preferredBtAddress = btAddress; preferredBtName = btName
+        if (busChanged) markRouteTransition()
         refreshOutput()
+        busVolume[bus]?.let { v -> _state.update { it.copy(volume = v, muted = mutedLocal) } }
     }
 
     fun play(req: PlayRequest) {
@@ -132,15 +157,30 @@ class PhonePlayer(
                         PanelArt.render(app, onAir = true, volume = _state.value.volume).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
                     }.toByteArray(), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
                     .build()).build())
+            markRouteTransition()
+            applyPlayerGain()
             player.prepare()
             player.play()
+            if (bus == OutputBus.PHONE) {
+                delay(220)
+                syncStreamToBusVolume()
+            }
             refreshVolume()
         }
     }
 
-    fun pause() { if (playerInitialized) player.pause() }
-    fun resume() { if (!playerInitialized) return; runCatching { player.setPreferredAudioDevice(preferredDevice) }; if (player.playbackState == Player.STATE_IDLE) player.prepare(); player.play() }
+    fun pause() { markRouteTransition(); if (playerInitialized) player.pause() }
+    fun resume() {
+        if (!playerInitialized) return
+        markRouteTransition()
+        runCatching { player.setPreferredAudioDevice(preferredDevice) }
+        applyPlayerGain()
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
+        if (bus == OutputBus.PHONE) scope.launch { delay(220); syncStreamToBusVolume() }
+    }
     fun stop() {
+        markRouteTransition()
         playJob?.cancel(); if (playerInitialized) { player.stop(); player.clearMediaItems() }
         _state.update { it.copy(phase = Phase.Stopped) }
         cancelSleep(null)
@@ -148,15 +188,28 @@ class PhonePlayer(
 
     /** Volumen multimedia del móvil, 0–100 (el móvil tiene sus propios pasos: normalmente 15 o 25). */
     fun setVolume(v: Int) {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(v.coerceIn(0, 100) * max / 100f), 0)
-        refreshVolume()
+        val clamped = v.coerceIn(0, 100)
+        busVolume[bus] = clamped
+        val playingNow = playerInitialized && player.isPlaying
+        val idlePhoneWithBt = bus == OutputBus.PHONE && _state.value.btConnected && !playingNow
+        if (!idlePhoneWithBt) {
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val raw = Math.round(clamped * max / 100f)
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, raw, 0)
+            lastStreamRaw = raw
+        }
+        _state.update { it.copy(volume = clamped, muted = mutedLocal, volumePending = false) }
     }
     fun stepVolume(delta: Int) {
-        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
-        refreshVolume()
+        val cur = busVolume[bus] ?: _state.value.volume ?: 50
+        val step = if (delta > 0) 4 else -4
+        setVolume(cur + step)
     }
-    fun toggleMute() { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0); refreshVolume() }
+    fun toggleMute() {
+        mutedLocal = !mutedLocal
+        applyPlayerGain()
+        _state.update { it.copy(muted = mutedLocal) }
+    }
 
     // --- Temporizador en el móvil ------------------------------------------------------------
 
@@ -167,12 +220,12 @@ class PhonePlayer(
         sleepJob = scope.launch {
             delay((s.endsAtMillis - System.currentTimeMillis() - 60_000).coerceAtLeast(0))
             _sleep.update { it?.copy(finishing = true) }
-            if (fade && playerInitialized) for (i in 30 downTo 0) { player.volume = i / 30f; delay(2_000) } else delay(60_000)
-            if (playerInitialized) { player.pause(); player.volume = 1f }
+            if (fade && playerInitialized) for (i in 30 downTo 0) { sleepFadeGain = i / 30f; applyPlayerGain(); delay(2_000) } else delay(60_000)
+            if (playerInitialized) { player.pause(); sleepFadeGain = 1f; applyPlayerGain() }
             _sleep.value = null
         }
     }
-    fun cancelSleep(@Suppress("UNUSED_PARAMETER") message: String?) { sleepJob?.cancel(); if (playerInitialized) player.volume = 1f; _sleep.value = null }
+    fun cancelSleep(@Suppress("UNUSED_PARAMETER") message: String?) { sleepJob?.cancel(); sleepFadeGain = 1f; applyPlayerGain(); _sleep.value = null }
 
     /** Motivo del fallo en palabras, con el código técnico entre paréntesis para «Copiar informe» (1.10.1). */
     private fun reason(e: PlaybackException): String {
@@ -208,22 +261,49 @@ class PhonePlayer(
     fun refreshVolume() {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val sysMuted = audio.isStreamMute(AudioManager.STREAM_MUSIC)
         val cm = app.getSystemService(ConnectivityManager::class.java)
         val cell = cm?.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
-        _state.update { it.copy(volume = Math.round(cur * 100f / max), muted = audio.isStreamMute(AudioManager.STREAM_MUSIC), volumePending = false, phoneOnCellular = cell) }
+        val pct = Math.round(cur * 100f / max)
+        val playingNow = playerInitialized && player.isPlaying
+        val idlePhoneWithBt = bus == OutputBus.PHONE && _state.value.btConnected && !playingNow
+        val inTransition = System.currentTimeMillis() < routeTransitionUntilMs
+
+        val resolvedVol = when {
+            busVolume[bus] == null -> {
+                if (!sysMuted) {
+                    busVolume[bus] = pct
+                    lastStreamRaw = cur
+                    pct
+                } else {
+                    _state.value.volume ?: 50
+                }
+            }
+            !inTransition && !idlePhoneWithBt && !sysMuted && lastStreamRaw != cur -> {
+                busVolume[bus] = pct
+                lastStreamRaw = cur
+                pct
+            }
+            else -> busVolume[bus]!!
+        }
+        _state.update { it.copy(volume = resolvedVol, muted = mutedLocal || sysMuted, volumePending = false, phoneOnCellular = cell) }
     }
 
     /** Actualiza las salidas disponibles y dirige ExoPlayer al dispositivo del bus elegido (MÓVIL o BT). */
     fun refreshOutput() {
         val outs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
         val btDevices = outs.filter { BluetoothAudio.isBtAudioOutputType(it.type) }
-        val chosenBt = btDevices.firstOrNull { preferredBtAddress != null && BluetoothAudio.deviceAddress(it).equals(preferredBtAddress, ignoreCase = true) }
-            ?: btDevices.firstOrNull { preferredBtName != null && it.productName?.toString().equals(preferredBtName, ignoreCase = true) }
-            ?: btDevices.firstOrNull()
+        val explicitlyDeselected = preferredBtAddress == ""
+        val chosenBt = if (explicitlyDeselected) null else (
+            btDevices.firstOrNull { !preferredBtAddress.isNullOrBlank() && BluetoothAudio.deviceAddress(it).equals(preferredBtAddress, ignoreCase = true) }
+                ?: btDevices.firstOrNull { !preferredBtName.isNullOrBlank() && it.productName?.toString().equals(preferredBtName, ignoreCase = true) }
+                ?: btDevices.firstOrNull()
+        )
         val wired = outs.firstOrNull { BluetoothAudio.isWiredOutputType(it.type) }
         val builtin = outs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
         val btName = chosenBt?.let { it.productName?.toString()?.takeIf { n -> n.isNotBlank() } ?: Txt.s(io.github.soundtouchradio.R.string.ui_salida_bluetooth) }
-        val phoneName = if (wired != null) Txt.s(io.github.soundtouchradio.R.string.ui_salida_auriculares) else Txt.s(io.github.soundtouchradio.R.string.ui_salida_altavoz_movil)
+        val model = io.github.soundtouchradio.ui.components.phoneModelName(app)
+        val phoneName = if (wired != null) "$model · ${Txt.s(io.github.soundtouchradio.R.string.ui_salida_cable_sufijo)}" else model
         val targetDevice = if (bus == OutputBus.BLUETOOTH) chosenBt else (wired ?: builtin)
         val outName = if (bus == OutputBus.BLUETOOTH) btName?.let(EqPlan::prettyName) else EqPlan.prettyName(phoneName)
         val outKey = if (bus == OutputBus.BLUETOOTH) btName else phoneName

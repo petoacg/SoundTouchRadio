@@ -92,6 +92,10 @@ import io.github.soundtouchradio.ui.components.drawFaderCap
 import io.github.soundtouchradio.ui.components.drawFaderRail
 import io.github.soundtouchradio.ui.components.drawPilotScale
 import io.github.soundtouchradio.ui.components.PanelKey
+import io.github.soundtouchradio.ui.components.backlitKeySurface
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.OutlinedIconButton
 import io.github.soundtouchradio.ui.theme.Tabular
 
@@ -233,33 +237,78 @@ fun NowPlayingPanel(
                 val activeAudio = poweredOn && (phase is Phase.Playing || phase is Phase.Buffering || phase.isBusy)
                 val canPlayPause = poweredOn && !busy && !missingWifi && (playing || phase is Phase.Paused || canPlay)
                 val playPauseDesc = if (playing) Txt.s(R.string.ui_pausa) else Txt.s(R.string.ui_reproducir)
-                if (playing) FilledIconButton(
-                    onClick = onPlayPause, modifier = Modifier.size(48.dp).semantics { contentDescription = playPauseDesc },
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = cs.primary, contentColor = cs.onPrimary),
-                ) { PlayPauseGlyph(cs.onPrimary) }
-                else OutlinedIconButton(
-                    onClick = onPlayPause, enabled = canPlayPause, modifier = Modifier.size(48.dp).semantics { contentDescription = playPauseDesc },
-                    border = androidx.compose.foundation.BorderStroke(if (canPlayPause) 1.25.dp else 1.dp, if (canPlayPause) cs.onSurface else cs.outlineVariant),
-                ) { PlayPauseGlyph(if (canPlayPause) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.45f)) }
+                val playInteraction = androidx.compose.runtime.remember { MutableInteractionSource() }
+                // Tecla circular retroiluminada estilo años 80 (1.23.0): halo LED suave sin bloque verde neón.
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .backlitKeySurface(
+                            active = playing,
+                            enabled = canPlayPause,
+                            accentColor = cs.primary,
+                            surfaceColor = cs.surfaceContainerLow,
+                            borderIdle = if (canPlayPause) cs.onSurface.copy(alpha = 0.72f) else cs.outlineVariant,
+                            borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+                            pilotOriginXFraction = 0.5f,
+                            shape = CircleShape,
+                        )
+                        .clickable(
+                            interactionSource = playInteraction,
+                            indication = LocalIndication.current,
+                            enabled = canPlayPause,
+                            role = androidx.compose.ui.semantics.Role.Button,
+                            onClick = onPlayPause,
+                        )
+                        .semantics { contentDescription = playPauseDesc },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PlayPauseGlyph(if (canPlayPause) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.45f))
+                }
                 Spacer(Modifier.width(6.dp))
                 val canStop = poweredOn && (activeAudio || phase is Phase.Paused)
-                OutlinedIconButton(
-                    onClick = onStop, enabled = canStop, modifier = Modifier.size(48.dp),
-                    border = androidx.compose.foundation.BorderStroke(if (canStop) 1.25.dp else 1.dp, if (canStop) cs.onSurface else cs.outlineVariant),
-                ) { Icon(Icons.Filled.Stop, contentDescription = Txt.s(R.string.ui_detener), tint = if (canStop) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.45f)) }
+                val stopInteraction = androidx.compose.runtime.remember { MutableInteractionSource() }
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .backlitKeySurface(
+                            active = false,
+                            enabled = canStop,
+                            accentColor = cs.onSurface,
+                            surfaceColor = cs.surfaceContainerLow,
+                            borderIdle = if (canStop) cs.onSurface.copy(alpha = 0.72f) else cs.outlineVariant,
+                            borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+                            pilotOriginXFraction = 0.5f,
+                            shape = CircleShape,
+                        )
+                        .clickable(
+                            interactionSource = stopInteraction,
+                            indication = LocalIndication.current,
+                            enabled = canStop,
+                            role = androidx.compose.ui.semantics.Role.Button,
+                            onClick = onStop,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Stop, contentDescription = Txt.s(R.string.ui_detener), tint = if (canStop) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.45f))
+                }
             }
+            // Física mecánica (1.23.0): recordar el último volumen conocido para que el fader nunca baje solo al apagar.
+            var lastKnownVolume by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(state.volume ?: 50) }
+            if (state.volume != null) lastKnownVolume = state.volume
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
                 val volEnabled = poweredOn && state.volume != null && state.reachable && !missingWifi
                 val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                 VolumeBar(
-                    volume = state.volume ?: 0, pending = state.volumePending, enabled = volEnabled, onAir = playing, muted = !poweredOn || state.muted,
+                    volume = state.volume ?: lastKnownVolume, pending = state.volumePending, enabled = volEnabled, onAir = playing, muted = !poweredOn || state.muted,
                     onVolume = { v -> if (v != state.volume) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onVolume(v) } },
                     onStep = onVolumeStep, modifier = Modifier.weight(1f),
                 )
                 Text(
                     if (poweredOn) state.volume?.let { "$it" } ?: "—" else "—",
                     style = MaterialTheme.typography.titleSmall.merge(io.github.soundtouchradio.ui.theme.Readout),
-                    color = if (!poweredOn || state.volumePending) cs.onSurfaceVariant.copy(alpha = 0.45f) else cs.onSurface,
+                    color = if (!poweredOn || state.muted || state.volumePending) cs.onSurfaceVariant.copy(alpha = 0.45f) else cs.onSurface,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(min = 36.dp).padding(start = 12.dp),
                 )
             }

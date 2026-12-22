@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -43,8 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.soundtouchradio.data.OutputBus
@@ -52,6 +60,30 @@ import io.github.soundtouchradio.data.SpeakerRecord
 import io.github.soundtouchradio.data.Station
 import io.github.soundtouchradio.ui.AppViewModel
 import io.github.soundtouchradio.ui.theme.Tabular
+
+@Composable
+private fun OutputSectionHeader(
+    title: String,
+    trailing: @Composable () -> Unit = {},
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.labelSmall.merge(io.github.soundtouchradio.ui.theme.Readout).copy(
+                letterSpacing = TextUnit(0.10f, TextUnitType.Em),
+            ),
+            color = cs.onSurfaceVariant,
+        )
+        trailing()
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,49 +101,166 @@ fun SpeakerSheet(
     val poweredOn by vm.poweredOn.collectAsStateWithLifecycle()
     val st by vm.speakerState.collectAsStateWithLifecycle()
     val cs = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+    val phoneModel = remember(ctx) { io.github.soundtouchradio.ui.components.phoneModelName(ctx) }
+    val wiredNow = remember(ctx, st.phoneOutput) {
+        val am = ctx.getSystemService(android.media.AudioManager::class.java)
+        am?.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+            ?.any { io.github.soundtouchradio.discovery.BluetoothAudio.isWiredOutputType(it.type) } == true
+    }
+    val pairedBt = remember(ctx, st.btDeviceName, st.btConnected) {
+        io.github.soundtouchradio.discovery.BluetoothAudio.pairedDevices(ctx)
+            .sortedWith(compareByDescending<io.github.soundtouchradio.discovery.BtDeviceItem> { it.connected }.thenBy { it.name.lowercase() })
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), contentWindowInsets = { NoSheetInsets }) {
-        Column(Modifier.padding(bottom = sheetBottomInset())) {
-            Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_destino), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = sheetBottomInset())) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(Txt.s(R.string.ui_salida_audio_titulo), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    Txt.s(R.string.ui_salida_rapida_sub),
+                    style = MaterialTheme.typography.labelSmall.merge(io.github.soundtouchradio.ui.theme.Readout).copy(
+                        letterSpacing = TextUnit(0.08f, TextUnitType.Em),
+                    ),
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 2.dp),
+                )
+            }
             var renaming by remember { mutableStateOf<SpeakerRecord?>(null) }
 
-            // 1. MÓVIL (altavoz integrado / auriculares con cable)
+            // 1. MÓVIL (modelo real detectado, p. ej. Pixel 10)
+            OutputSectionHeader(
+                title = Txt.s(R.string.ui_bus_movil),
+                trailing = {
+                    Text(
+                        Txt.s(R.string.ui_salida_local_tag),
+                        style = MaterialTheme.typography.labelSmall.merge(io.github.soundtouchradio.ui.theme.Readout).copy(
+                            letterSpacing = TextUnit(0.08f, TextUnitType.Em),
+                        ),
+                        color = cs.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                },
+            )
+            val phoneDisplay = if (wiredNow) "$phoneModel · ${Txt.s(R.string.ui_salida_cable_sufijo)}" else phoneModel
             ListItem(
                 modifier = Modifier.selectable(selected = bus == OutputBus.PHONE, role = Role.RadioButton) { vm.selectBus(OutputBus.PHONE); onDismiss() },
                 colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
                 leadingContent = { RadioButton(selected = poweredOn && bus == OutputBus.PHONE, onClick = null) },
-                headlineContent = { Text(Txt.s(R.string.ui_este_movil)) },
-                supportingContent = { Text(if (bus == OutputBus.PHONE) st.phoneOutput ?: Txt.s(R.string.ui_salida_altavoz_movil) else Txt.s(R.string.ui_salida_movil_detalle)) },
-            )
-
-            // 2. BLUETOOTH
-            ListItem(
-                modifier = Modifier.selectable(selected = bus == OutputBus.BLUETOOTH, role = Role.RadioButton) { vm.selectBus(OutputBus.BLUETOOTH); onDismiss() },
-                colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
-                leadingContent = { RadioButton(selected = poweredOn && bus == OutputBus.BLUETOOTH, onClick = null) },
-                headlineContent = { Text(Txt.s(R.string.ui_bluetooth)) },
-                supportingContent = { Text(st.btDeviceName ?: settings.preferredBtName ?: Txt.s(R.string.ui_bt_sin_dispositivo_corto)) },
-                trailingContent = {
-                    io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_bt_gestionar), onClick = onBluetooth, hasPilot = false, fixedWidth = 84.dp, description = Txt.s(R.string.ui_bluetooth))
+                headlineContent = { Text(phoneDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = {
+                    Text(if (wiredNow) Txt.s(R.string.ui_salida_auriculares_cable) else Txt.s(R.string.ui_salida_altavoz_integrado))
                 },
             )
 
-            // 3. WI-FI (altavoces SoundTouch vinculados)
-            speakers.forEach { s ->
-                ListItem(
-                    modifier = Modifier.selectable(selected = bus == OutputBus.WIFI && s.id == active?.id, role = Role.RadioButton) { vm.selectSpeaker(s.id); onDismiss() },
-                    colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
-                    leadingContent = { RadioButton(selected = poweredOn && bus == OutputBus.WIFI && s.id == active?.id, onClick = null) },
-                    headlineContent = { Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text("${s.type} · ${s.host}", style = MaterialTheme.typography.bodyMedium.merge(Tabular)) },
-                    trailingContent = {
-                        io.github.soundtouchradio.ui.components.PanelKey(Txt.s(R.string.ui_tecla_nombre), onClick = { renaming = s }, hasPilot = false, fixedWidth = 84.dp, description = "Renombrar ${s.name}")
-                    },
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = cs.outlineVariant.copy(alpha = 0.55f))
+
+            // 2. BLUETOOTH (dispositivos emparejados a 1 toque + puerta GESTIONAR ↗)
+            OutputSectionHeader(
+                title = Txt.s(R.string.ui_bluetooth).uppercase(),
+                trailing = {
+                    io.github.soundtouchradio.ui.components.PanelKey(
+                        label = "${Txt.s(R.string.ui_tecla_gestionar)} ↗",
+                        onClick = onBluetooth,
+                        hasPilot = false,
+                        fixedWidth = 112.dp,
+                        description = Txt.s(R.string.ui_bluetooth),
+                    )
+                },
+            )
+            if (pairedBt.isEmpty()) {
+                Text(
+                    Txt.s(R.string.ui_salida_sin_bt_sheet),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
+            } else {
+                pairedBt.forEach { dev ->
+                    val isPreferred = settings.preferredBtAddress?.equals(dev.address, ignoreCase = true) == true ||
+                        settings.preferredBtName?.equals(dev.name, ignoreCase = true) == true
+                    val isActiveOnBus = dev.connected && bus == OutputBus.BLUETOOTH &&
+                        (isPreferred || (settings.preferredBtAddress == null && settings.preferredBtName == null &&
+                            (st.btDeviceName == null || st.btDeviceName.equals(dev.name, ignoreCase = true))))
+                    ListItem(
+                        modifier = Modifier.selectable(selected = isActiveOnBus, role = Role.RadioButton) {
+                            if (dev.connected) {
+                                vm.selectBluetoothDevice(dev.address, dev.name)
+                            } else {
+                                io.github.soundtouchradio.discovery.BluetoothAudio.openSystemSettings(ctx)
+                            }
+                            onDismiss()
+                        },
+                        colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
+                        leadingContent = { RadioButton(selected = poweredOn && isActiveOnBus, onClick = null) },
+                        headlineContent = { Text(dev.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = {
+                            Text(if (dev.connected) Txt.s(R.string.ui_bt_conectado) else Txt.s(R.string.ui_bt_desconectado))
+                        },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                io.github.soundtouchradio.ui.components.PilotLight(
+                                    if (dev.connected) io.github.soundtouchradio.ui.components.Pilot.ON
+                                    else io.github.soundtouchradio.ui.components.Pilot.OFF
+                                )
+                                Text(
+                                    if (dev.connected) Txt.s(R.string.ui_salida_bt_listo) else Txt.s(R.string.ui_salida_bt_off),
+                                    style = MaterialTheme.typography.labelSmall.merge(io.github.soundtouchradio.ui.theme.Readout),
+                                    color = cs.onSurfaceVariant,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = cs.outlineVariant.copy(alpha = 0.55f))
+
+            // 3. WI-FI · SOUNDTOUCH (altavoces vinculados a 1 toque + puerta VINCULAR ↗)
+            OutputSectionHeader(
+                title = "${Txt.s(R.string.ui_bus_wifi)} · SOUNDTOUCH",
+                trailing = {
+                    io.github.soundtouchradio.ui.components.PanelKey(
+                        label = "${Txt.s(R.string.ui_tecla_vincular_corto)} ↗",
+                        onClick = onLink,
+                        hasPilot = false,
+                        fixedWidth = 112.dp,
+                        description = Txt.s(R.string.ui_vincular_otro_altavoz),
+                    )
+                },
+            )
+            if (speakers.isEmpty()) {
+                Text(
+                    Txt.s(R.string.ui_salida_sin_wifi_sheet),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            } else {
+                speakers.forEach { s ->
+                    ListItem(
+                        modifier = Modifier.selectable(selected = bus == OutputBus.WIFI && s.id == active?.id, role = Role.RadioButton) { vm.selectSpeaker(s.id); onDismiss() },
+                        colors = ListItemDefaults.colors(containerColor = cs.surfaceContainerLow),
+                        leadingContent = { RadioButton(selected = poweredOn && bus == OutputBus.WIFI && s.id == active?.id, onClick = null) },
+                        headlineContent = { Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text("${s.type} · ${s.host}", style = MaterialTheme.typography.bodySmall.merge(Tabular)) },
+                        trailingContent = {
+                            io.github.soundtouchradio.ui.components.PanelKey(
+                                label = Txt.s(R.string.ui_tecla_renombrar_corto),
+                                onClick = { renaming = s },
+                                hasPilot = false,
+                                fixedWidth = 64.dp,
+                                description = "Renombrar ${s.name}",
+                            )
+                        },
+                    )
+                }
             }
             renaming?.let { sp -> RenameDialog(sp, onDismiss = { renaming = null }) { name, done -> vm.renameSpeaker(sp.id, name, done) } }
-            TextButton(onClick = onLink, modifier = Modifier.padding(horizontal = 12.dp)) {
-                Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_vincular_otro_altavoz)).uppercase())
-            }
+            Spacer(Modifier.height(4.dp))
 
             if (settings.multiroomExperimental && active != null && speakers.size > 1) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))

@@ -443,10 +443,17 @@ private fun ChooseNetwork(ui: WifiSetupUi, onSend: (String, String) -> Unit, onR
                 visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 trailingIcon = {
-                    // Tecla rotulada VER / OCULT. en lugar del ojo (1.15.0).
-                    io.github.soundtouchradio.ui.components.PanelKey(if (show) Txt.s(R.string.ui_tecla_ocultar) else Txt.s(R.string.ui_tecla_ver),
-                        onClick = { show = !show }, hasPilot = false, fixedWidth = 88.dp, modifier = Modifier.padding(end = 6.dp),
-                        description = if (show) Txt.s(R.string.ui_ocultar_contrasena) else Txt.s(R.string.ui_mostrar_contrasena))
+                    // Tecla fija VER con piloto luminoso (1.23.0): nunca muta de rótulo ni de anchura.
+                    io.github.soundtouchradio.ui.components.PanelKey(
+                        label = Txt.s(R.string.ui_tecla_ver),
+                        onClick = { show = !show },
+                        active = show,
+                        activeColor = cs.primary,
+                        hasPilot = true,
+                        fixedWidth = 76.dp,
+                        modifier = Modifier.padding(end = 6.dp),
+                        description = if (show) Txt.s(R.string.ui_ocultar_contrasena) else Txt.s(R.string.ui_mostrar_contrasena),
+                    )
                 },
             )
             Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_la_contrasena_viaja_unos_segundos),

@@ -60,7 +60,7 @@ private val Dark = darkColorScheme(
     surfaceContainerLowest = Color(0xFF141517), surfaceContainerLow = Color(0xFF1F2022),
     surfaceContainer = Color(0xFF232426), surfaceContainerHigh = Color(0xFF2D2E30),
     surfaceContainerHighest = Color(0xFF38393B),
-    inverseSurface = Color(0xFFE3E3E0), inverseOnSurface = Color(0xFF2E3032), inversePrimary = Color(0xFF2A6F47),
+    inverseSurface = Color(0xFF282A2D), inverseOnSurface = Color(0xFFE3E3E0), inversePrimary = Color(0xFF8BD5A2),
 )
 
 private val BraunShapes = Shapes(

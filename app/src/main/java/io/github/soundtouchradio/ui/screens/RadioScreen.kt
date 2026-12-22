@@ -117,13 +117,13 @@ fun RadioScreen(
     val poweredOn by vm.poweredOn.collectAsStateWithLifecycle()
     val tunedId by vm.tunedStationId.collectAsStateWithLifecycle()
     val tunedStationName = stations.firstOrNull { it.id == tunedId }?.name ?: state.stationName
-    val phoneName = androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_este_movil)
+    val ctx = LocalContext.current
+    val phoneName = remember(ctx) { io.github.soundtouchradio.ui.components.phoneModelName(ctx) }
     val target = when (outputBus) {
         OutputBus.PHONE -> io.github.soundtouchradio.data.SpeakerRecord(host = "", name = state.phoneOutput ?: phoneName, type = "phone")
         OutputBus.BLUETOOTH -> io.github.soundtouchradio.data.SpeakerRecord(host = "", name = state.btDeviceName ?: Txt.s(R.string.ui_bluetooth), type = "bt")
         OutputBus.WIFI -> speaker
     }
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var showSpeakers by remember { mutableStateOf(false) }
@@ -275,13 +275,7 @@ fun RadioScreen(
                     deviceReady = deckReady,
                     deviceLabel = deckLabel,
                     onSelect = { bus -> vm.selectBus(bus) },
-                    onOpenDevice = {
-                        when {
-                            outputBus == OutputBus.BLUETOOTH -> onBluetooth()
-                            outputBus == OutputBus.WIFI && speaker == null -> onLink()
-                            else -> showSpeakers = true
-                        }
-                    },
+                    onOpenDevice = { showSpeakers = true },
                 )
                 io.github.soundtouchradio.ui.components.PanelLabel(
                     Txt.s(R.string.ui_presets),
@@ -305,7 +299,7 @@ fun RadioScreen(
                                 playing = poweredOn && st != null && st.id == playingId,
                                 tuned = poweredOn && playingId == null && st != null && st.id == tunedId,
                                 enabled = poweredOn,
-                                level = state.volume,
+                                level = if (state.muted) 0 else state.volume,
                                 onClick = { if (st != null) vm.playPreset(slot) else presetSlot = slot },
                                 onLongClick = { presetSlot = slot },
                                 modifier = Modifier.weight(1f),

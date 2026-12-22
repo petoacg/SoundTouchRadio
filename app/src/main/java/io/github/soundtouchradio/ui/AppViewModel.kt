@@ -230,11 +230,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selectBus(OutputBus.BLUETOOTH)
     }
 
-    /** Continuidad analógica (1.22.0): volver a pulsar el dispositivo BT activo lo suelta y devuelve el audio al móvil. */
+    /** Física mecánica (1.23.0): desactivar el dispositivo BT lo suelta sin mover el deslizador superior. */
     fun deactivateBluetooth() {
-        c.settings.update { it.copy(preferredBtAddress = null, preferredBtName = null) }
-        if (currentBus() == OutputBus.BLUETOOTH) selectBus(OutputBus.PHONE)
-        else c.phone.setBus(OutputBus.PHONE, null, null)
+        c.settings.update { it.copy(preferredBtAddress = "", preferredBtName = "") }
+        c.phone.stop()
+        c.phone.setBus(currentBus(), "", "")
         snack(Snack(Txt.s(R.string.ui_bt_desactivado)))
     }
 

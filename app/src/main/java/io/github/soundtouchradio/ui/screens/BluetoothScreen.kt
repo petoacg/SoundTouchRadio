@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -200,11 +202,19 @@ fun BluetoothScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     PanelKey(
-                        Txt.s(R.string.ui_tecla_bt_ajustes),
+                        label = "",
                         onClick = { BluetoothAudio.openSystemSettings(ctx) },
                         hasPilot = false,
-                        fixedWidth = 92.dp,
+                        fixedWidth = 44.dp,
                         description = Txt.s(R.string.ui_bt_abrir_ajustes),
+                        icon = {
+                            Icon(
+                                Icons.Filled.Settings,
+                                contentDescription = null,
+                                tint = cs.onSurface,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
                     )
                     Spacer(Modifier.width(8.dp))
                 },
@@ -310,25 +320,26 @@ fun BluetoothScreen(
                             Text(
                                 readoutJoin(sub),
                                 style = MaterialTheme.typography.bodySmall.merge(Tabular),
-                                color = if (dev.connected) cs.primary else cs.onSurfaceVariant,
+                                color = cs.onSurfaceVariant,
                             )
                         },
                         trailingContent = {
                             if (dev.connected) {
+                                // Rótulo fijo USAR con piloto luminoso (1.23.0): nunca muta a ACTIVO.
                                 PanelKey(
-                                    label = if (isActiveOnBus) Txt.s(R.string.ui_bt_activo) else Txt.s(R.string.ui_bt_usar).uppercase(),
+                                    label = Txt.s(R.string.ui_bt_usar).uppercase(),
                                     onClick = toggleDevice,
                                     active = isActiveOnBus,
                                     activeColor = cs.primary,
                                     hasPilot = true,
-                                    fixedWidth = 112.dp,
+                                    fixedWidth = 106.dp,
                                 )
                             } else {
                                 PanelKey(
-                                    label = Txt.s(R.string.ui_bt_conectar).uppercase(),
+                                    label = Txt.s(R.string.ui_tecla_enlazar),
                                     onClick = { BluetoothAudio.openSystemSettings(ctx) },
                                     hasPilot = false,
-                                    fixedWidth = 112.dp,
+                                    fixedWidth = 106.dp,
                                 )
                             }
                         },
@@ -354,10 +365,6 @@ fun BluetoothScreen(
                         color = cs.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { startScan() }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                        Text(Txt.s(R.string.ui_bt_buscar_cercanos).uppercase())
-                    }
                 } else {
                     sortedNearby.forEach { dev ->
                         ListItem(
@@ -383,7 +390,7 @@ fun BluetoothScreen(
                                         }
                                     },
                                     hasPilot = false,
-                                    fixedWidth = 112.dp,
+                                    fixedWidth = 106.dp,
                                 )
                             },
                         )

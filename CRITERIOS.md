@@ -88,14 +88,15 @@ Cuando la salida activa es `MÓVIL` o `BT`, la aplicación no sondea la red loca
 
 ---
 
-## 6b. Las 4 Normas Universales de coherencia (consolidadas en 1.22.0)
+## 6b. Las 5 Normas Universales de coherencia (consolidadas en 1.23.0)
 
-Toda pantalla, menú, hoja y función del aparato responde exactamente a las mismas cuatro leyes:
+Toda pantalla, menú, hoja y función del aparato responde exactamente a las mismas cinco leyes:
 
-1. **Geometría fija e inmutable**: ninguna tecla, caja, visor ni filtro cambia de tamaño, anchura ni forma al cambiar el texto o el estado; ningún mando aparece o desaparece empujando la pantalla; toda pulsación visual queda estrictamente recortada dentro de su rectángulo de `4 dp`. Solo los visores RDS desplazan texto horizontalmente dentro de una ventana de tamaño constante.
-2. **Solo los pilotos hablan**: los nombres de emisoras, números de preset, números de canal y nombres de dispositivo van siempre en tinta neutra. Las muescas del preset son estrictamente binarias (verdes hasta el volumen al sonar; apagadas en cualquier otro estado, sin círculos sustitutos). Solo las teclas con estado real llevan cuadrado de piloto; las acciones puras (`AJUSTES`, `BT`, `NOMBRE`, `CLR`, `DIAG`, `PROBAR`, `COMPROBAR`, `CONECTAR`, `EMPAREJAR`) van limpias sin piloto falso.
-3. **Cuatro colores semánticos estrictos**: **verde piloto Braun** = encendido / conectado / sonando / activo confirmado; **marfil / blanco cálido tenue** = exclusivo testigo de red eléctrica en `⏻` apagado; **gris suave neutro** = apagado y estado detenido/pausa en rejilla y barra de volumen; **ámbar** = solo avisos (`MUTE`, `DATOS`, `https`) y piloto `ESPERA`; **rojo** = solo errores. Con `⏻` apagado, ningún piloto de salida puede lucir verde en ninguna pantalla ni hoja.
-4. **Continuidad analógica**: todo interruptor que entra también sale (`⏻` en las tres salidas; en Bluetooth, volver a pulsar el dispositivo activo lo desactiva y devuelve el audio al móvil).
+1. **Geometría fija e inmutable y rótulos estables**: ninguna tecla, caja, visor ni filtro cambia de tamaño, anchura, forma ni texto al cambiar de estado (`USAR`, `SCAN`, `PUENTE`, `VER`, `COMPAT.`); ningún mando aparece o desaparece empujando la pantalla; toda pulsación visual queda estrictamente recortada dentro de su forma. Solo los visores RDS desplazan texto horizontalmente dentro de una ventana de tamaño constante.
+2. **Teclas retroiluminadas en plástico ahumado años 80 (sin neón)**: el verde y el ámbar nunca tiñen rótulos ni iconos ni rellenan bloques planos; cada tecla activa emite únicamente un foco LED radial contenido detrás del piloto, con bisel físico de 1 px y contorno difuso suave (`backlitKeySurface`). Las coronas de 11 muescas están grabadas permanentemente en los 10 presets y se encienden solo al sonar con volumen abierto.
+3. **Física mecánica estricta (nada se mueve solo)**: ningún deslizador ni barra de volumen cambia de posición por acción de un botón. `MUTE` corta la ganancia del reproductor y apaga los 20 pilotos de la escala manteniendo quieto el capuchón y la cifra atenuada; Play/Pausa/Stop, el apagado `⏻` y la desactivación Bluetooth conservan intactas las posiciones mecánicas de sus mandos.
+4. **Visor de salida sin flecha y hoja unificada «Salida de audio»**: el visor superior derecho muestra el modelo real del teléfono (p. ej. `Pixel 10`, etiqueta `MÓV`), el dispositivo `BT` o el altavoz `WI-FI`, sin `▾`, y al pulsarlo abre siempre la misma hoja simplificada a 1 toque con las tres salidas en pie de igualdad y puertas explícitas (`GESTIONAR ↗`, `VINCULAR ↗`) a las pantallas avanzadas.
+5. **Cuatro colores semánticos estrictos y avisos oscuros**: **verde piloto Braun** = encendido / conectado / sonando / activo confirmado; **marfil / blanco cálido tenue** = exclusivo testigo de red eléctrica en `⏻` apagado; **gris suave neutro** = apagado y estado detenido/pausa; **ámbar** = avisos (`MUTE`, `DATOS`, `https`) y `ESPERA`; **rojo** = solo errores. Los avisos temporales (`Snackbar`) usan el propio chasis oscuro del aparato en lugar de franjas blancas cegadoras.
 
 ---
 

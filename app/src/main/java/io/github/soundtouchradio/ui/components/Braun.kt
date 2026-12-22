@@ -162,8 +162,8 @@ fun PresetKey(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
-            // Muescas estrictamente binarias (1.22.0): verdes hasta el volumen al sonar; apagadas en cualquier otro estado.
-            if (playing && enabled) SegmentRing(level ?: 0, Modifier.size(70.dp))
+            // Muescas físicas permanentes en los 10 presets (1.23.0): las sombras apagadas nunca desaparecen.
+            SegmentRing(level = if (playing && enabled) (level ?: 0) else 0, active = playing && enabled, modifier = Modifier.size(70.dp))
             Box(
                 Modifier
                     .size(54.dp)
@@ -235,9 +235,8 @@ fun PowerButton(on: Boolean?, pending: Boolean, speakerName: String, onToggle: (
     val interaction = remember { MutableInteractionSource() }
     val desc = if (isOn) Txt.s(R.string.ui_apagar_dispositivo, speakerName) else Txt.s(R.string.ui_encender_dispositivo, speakerName)
     val state = when { pending -> Txt.s(R.string.ui_cambiando); on == true -> Txt.s(R.string.ui_encendido); on == false -> Txt.s(R.string.ui_apagado); else -> Txt.s(R.string.ui_estado_desconocido) }
-    val borderColor = when { isOn -> cs.primary; on == false && !pending -> cs.outline; else -> cs.outlineVariant }
     val pilotColor = when { isOn -> cs.primary; on == false -> mainsOff; else -> cs.outlineVariant.copy(alpha = 0.45f) }
-    val iconTint = when { isOn -> cs.primary; on == false && !pending -> cs.onSurface; else -> cs.onSurfaceVariant }
+    val iconTint = if (on != null && !pending) cs.onSurface else cs.onSurfaceVariant
     Box(
         modifier.height(48.dp)
             .clickable(interactionSource = interaction, indication = null, enabled = !pending, role = Role.Button, onClick = { onToggle(!isOn) })
@@ -246,9 +245,16 @@ fun PowerButton(on: Boolean?, pending: Boolean, speakerName: String, onToggle: (
     ) {
         Row(
             Modifier.clip(KeyShape)
+                .backlitKeySurface(
+                    active = isOn,
+                    enabled = on != null && !pending,
+                    accentColor = cs.primary,
+                    surfaceColor = cs.surfaceContainerLow,
+                    borderIdle = cs.outline,
+                    borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+                    pilotOriginXFraction = 0.24f,
+                )
                 .indication(interaction, LocalIndication.current)
-                .background(if (isOn) cs.primary.copy(alpha = 0.14f) else Color.Transparent)
-                .border(1.dp, borderColor, KeyShape)
                 .padding(horizontal = 9.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

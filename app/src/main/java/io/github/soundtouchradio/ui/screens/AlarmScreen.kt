@@ -281,11 +281,13 @@ internal fun AlarmContent(
             )
 
             SectionTitle(Txt.s(R.string.ui_altavoz))
+            val alarmCtx = LocalContext.current
+            val alarmPhoneName = remember(alarmCtx) { io.github.soundtouchradio.ui.components.phoneModelName(alarmCtx) }
             Text(speaker?.let { sp -> androidx.compose.ui.text.buildAnnotatedString {
                 // Lo que se nombra en Roboto; lo que se mide (la IP) en lectura (1.17.0).
                 withStyle(androidx.compose.ui.text.SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Default)) { append(sp.name); append(" · ") }
                 append(sp.host)
-            } } ?: androidx.compose.ui.text.AnnotatedString(Txt.s(R.string.ui_ningun_altavoz_vinculado_2)),
+            } } ?: androidx.compose.ui.text.AnnotatedString(Txt.s(R.string.ui_alarma_salida_movil, alarmPhoneName)),
                 style = MaterialTheme.typography.bodyLarge.merge(Tabular), modifier = Modifier.padding(horizontal = 16.dp))
 
             Row(Modifier.padding(16.dp)) {

@@ -25,8 +25,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +64,65 @@ import io.github.soundtouchradio.ui.theme.Readout
  */
 
 val KeyShape = RoundedCornerShape(4.dp)
+
+/** Detecta el nombre real del teléfono (p. ej. «Pixel 10») para el visor y la hoja de salida (1.23.0). */
+fun phoneModelName(ctx: android.content.Context): String {
+    val custom = runCatching {
+        android.provider.Settings.Global.getString(ctx.contentResolver, android.provider.Settings.Global.DEVICE_NAME)
+    }.getOrNull()?.trim()
+    val model = android.os.Build.MODEL?.trim()
+    val raw = custom?.takeIf { it.isNotBlank() } ?: model?.takeIf { it.isNotBlank() }
+    return raw?.let(io.github.soundtouchradio.player.EqPlan::prettyName)
+        ?: io.github.soundtouchradio.ui.Txt.s(io.github.soundtouchradio.R.string.ui_este_movil)
+}
+
+/**
+ * Acabado de tecla retroiluminada estilo años 80 (Propuesta B, 1.23.0):
+ * plástico ahumado translúcido con foco LED radial localizado detrás del piloto, bisel físico 1 px
+ * y borde difuso contenido (sin bloque plano neón ni texto teñido).
+ */
+fun Modifier.backlitKeySurface(
+    active: Boolean,
+    enabled: Boolean,
+    accentColor: Color,
+    surfaceColor: Color,
+    borderIdle: Color,
+    borderDisabled: Color,
+    pilotOriginXFraction: Float = 0.16f,
+    shape: Shape = KeyShape,
+): Modifier = this.drawBehind {
+    val isCircle = shape == CircleShape
+    val cr = if (isCircle) CornerRadius(size.minDimension / 2f) else CornerRadius(4.dp.toPx())
+    val w = size.width
+    val h = size.height
+    if (!enabled) {
+        drawRoundRect(borderDisabled, cornerRadius = cr, style = Stroke(1.dp.toPx()))
+        return@drawBehind
+    }
+    drawRoundRect(surfaceColor.copy(alpha = if (active) 0.92f else 0.55f), cornerRadius = cr)
+    if (active) {
+        val cx = w * pilotOriginXFraction
+        val cy = h * 0.5f
+        val radius = maxOf(w * 0.72f, h * 1.15f)
+        drawRoundRect(
+            brush = Brush.radialGradient(
+                0.0f to accentColor.copy(alpha = 0.21f),
+                0.45f to accentColor.copy(alpha = 0.06f),
+                1.0f to Color.Transparent,
+                center = Offset(cx, cy),
+                radius = radius,
+            ),
+            cornerRadius = cr,
+        )
+    }
+    if (!isCircle) {
+        val pad = 2.dp.toPx()
+        drawLine(Color.White.copy(alpha = if (active) 0.09f else 0.05f), Offset(pad, 1.dp.toPx()), Offset(w - pad, 1.dp.toPx()), strokeWidth = 1f)
+        drawLine(Color.Black.copy(alpha = 0.38f), Offset(pad, h - 1.dp.toPx()), Offset(w - pad, h - 1.dp.toPx()), strokeWidth = 1f)
+    }
+    val borderCol = if (active) accentColor.copy(alpha = 0.40f) else borderIdle.copy(alpha = 0.68f)
+    drawRoundRect(borderCol, cornerRadius = cr, style = Stroke(1.dp.toPx()))
+}
 
 /** Rótulo serigrafiado: mayúsculas en mono con espaciado de 0,08 em. */
 @Composable
@@ -181,14 +247,21 @@ fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Mo
         Row(
             Modifier
                 .clip(KeyShape)
+                .backlitKeySurface(
+                    active = checked && enabled,
+                    enabled = enabled,
+                    accentColor = cs.primary,
+                    surfaceColor = cs.surfaceContainerLow,
+                    borderIdle = cs.outline,
+                    borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+                )
                 .indication(interaction, LocalIndication.current)
-                .border(1.dp, if (enabled) cs.outline else cs.outlineVariant, KeyShape)
                 .padding(horizontal = 8.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PilotSquare(checked && enabled, color = cs.primary)
             Spacer(Modifier.width(6.dp))
-            Text(if (checked) "ON" else "OFF", style = engravedStyle(), color = if (checked && enabled) cs.primary else ink,
+            Text(if (checked) "ON" else "OFF", style = engravedStyle(), color = ink,
                 modifier = Modifier.width(32.dp), maxLines = 1)
         }
     }

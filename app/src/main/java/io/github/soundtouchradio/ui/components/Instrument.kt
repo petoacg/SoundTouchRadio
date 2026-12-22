@@ -352,8 +352,6 @@ fun OutputDeck(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier.weight(1f).then(if (!reduce && poweredOn) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 3_000, velocity = 28.dp) else Modifier),
             )
-            Spacer(Modifier.width(4.dp))
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = cs.onSurfaceVariant.copy(alpha = if (poweredOn) 0.8f else 0.45f), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -371,9 +369,9 @@ fun readoutJoin(parts: List<String>): androidx.compose.ui.text.AnnotatedString =
  * 11 segmentos en 270°, abiertos abajo. [level] 0–100 enciende los segmentos en proporción; los dos últimos, ámbar.
  */
 @Composable
-fun SegmentRing(level: Int, modifier: Modifier = Modifier, stroke: Dp = 3.dp) {
+fun SegmentRing(level: Int, modifier: Modifier = Modifier, stroke: Dp = 3.dp, active: Boolean = true) {
     val cs = MaterialTheme.colorScheme
-    val lit = Math.round(level.coerceIn(0, 100) / 100f * RING_SEGMENTS)
+    val lit = if (active) Math.round(level.coerceIn(0, 100) / 100f * RING_SEGMENTS) else 0
     Canvas(modifier) {
         val sw = stroke.toPx()
         val inset = sw / 2
@@ -382,7 +380,7 @@ fun SegmentRing(level: Int, modifier: Modifier = Modifier, stroke: Dp = 3.dp) {
         for (i in 0 until RING_SEGMENTS) {
             val on = i < lit
             val color = when {
-                !on -> cs.outlineVariant.copy(alpha = 0.35f)
+                !on -> cs.outlineVariant.copy(alpha = 0.42f)
                 i >= RING_SEGMENTS - 2 -> cs.tertiary
                 else -> cs.primary
             }
@@ -458,15 +456,11 @@ fun PanelKey(
     hasPilot: Boolean = true,
     fixedWidth: Dp? = null,
     trailingChevron: Boolean = false,
+    icon: (@Composable () -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val ink = if (enabled) cs.onSurface else cs.onSurface.copy(alpha = 0.38f)
-    val borderCol = when {
-        !enabled -> cs.outlineVariant.copy(alpha = 0.55f)
-        active -> activeColor
-        else -> cs.outline
-    }
     Box(
         modifier
             .height(48.dp)
@@ -481,27 +475,40 @@ fun PanelKey(
             Modifier
                 .then(if (fixedWidth != null) Modifier.width(fixedWidth) else Modifier)
                 .clip(KeyShape)
+                .backlitKeySurface(
+                    active = active && enabled,
+                    enabled = enabled,
+                    accentColor = activeColor,
+                    surfaceColor = cs.surfaceContainerLow,
+                    borderIdle = cs.outline,
+                    borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+                    pilotOriginXFraction = if (hasPilot) 0.16f else 0.5f,
+                )
                 .indication(interaction, LocalIndication.current)
-                .background(if (active && enabled) activeColor.copy(alpha = 0.12f) else Color.Transparent)
-                .border(1.dp, borderCol, KeyShape)
                 .padding(horizontal = if (fixedWidth != null) 8.dp else 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             if (hasPilot) {
                 Box(Modifier.size(5.dp).clip(RoundedCornerShape(1.dp)).background(if (active && enabled) activeColor else cs.outlineVariant.copy(alpha = 0.45f)))
-                Spacer(Modifier.width(6.dp))
+                if (label.isNotEmpty() || icon != null) Spacer(Modifier.width(6.dp))
             }
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium.merge(Readout).copy(letterSpacing = TextUnit(0.08f, TextUnitType.Em)),
-                color = if (active && enabled) activeColor else ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (label.isNotEmpty()) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium.merge(Readout).copy(letterSpacing = TextUnit(0.08f, TextUnitType.Em)),
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (icon != null) {
+                if (label.isNotEmpty()) Spacer(Modifier.width(4.dp))
+                icon()
+            }
             if (trailingChevron) {
                 Spacer(Modifier.width(2.dp))
-                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = if (active && enabled) activeColor else ink, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }
         }
     }

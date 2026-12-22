@@ -184,8 +184,16 @@ fun DiagnosticsScreen(vm: AppViewModel, snackbar: SnackbarHostState, onBack: () 
                     false -> Txt.s(R.string.ui_bridge_state_off)
                     null -> Txt.s(R.string.ui_bridge_state_none)
                 }, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                if (settingsNow.httpsBridge == false) TextButton(onClick = { vm.setHttpsBridge(null) }) { Text((Txt.s(R.string.ui_bridge_enable)).uppercase()) }
-                else TextButton(onClick = { vm.setHttpsBridge(false) }) { Text((Txt.s(R.string.ui_bridge_disable)).uppercase()) }
+                val bridgeOn = settingsNow.httpsBridge != false
+                io.github.soundtouchradio.ui.components.PanelKey(
+                    label = Txt.s(R.string.ui_tecla_puente),
+                    onClick = { vm.setHttpsBridge(if (bridgeOn) false else null) },
+                    active = bridgeOn,
+                    activeColor = cs.primary,
+                    hasPilot = true,
+                    fixedWidth = 96.dp,
+                    description = if (bridgeOn) Txt.s(R.string.ui_bridge_disable) else Txt.s(R.string.ui_bridge_enable),
+                )
             }
 
             SectionTitle(Txt.s(R.string.ui_banco_de_pruebas_de_formatos))

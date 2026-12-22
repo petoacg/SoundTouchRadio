@@ -176,8 +176,9 @@ internal fun SearchContent(
                     }
                 }
                 io.github.soundtouchradio.ui.components.PanelKey(
-                    label = androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_solo_compatibles).uppercase(),
+                    label = Txt.s(R.string.ui_tecla_compat),
                     onClick = { run(ui.query.copy(text = text, compatibleOnly = !ui.query.compatibleOnly)) },
+                    description = Txt.s(R.string.ui_solo_compatibles),
                     active = ui.query.compatibleOnly,
                     activeColor = cs.primary,
                     hasPilot = true,
