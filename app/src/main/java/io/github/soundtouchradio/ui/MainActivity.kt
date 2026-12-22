@@ -61,9 +61,9 @@ class MainActivity : ComponentActivity() {
 private fun AppNav(vm: AppViewModel) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
-    val speakers by vm.speakers.collectAsStateWithLifecycle()
-    // Mientras no haya altavoz vinculado, la primera pantalla es «Vincular altavoz».
-    val start = remember { if (speakers.isEmpty()) "link" else "radio" }
+    // Arrancar siempre en Radio (1.20.0): sin altavoz vinculado el panel ofrece VINCULAR y ESTE MÓVIL,
+    // así nadie queda atrapado en «Vincular altavoz» si instala la app sin un SoundTouch a mano.
+    val start = "radio"
     val reduce = rememberReduceMotion()
     val duration = if (reduce) 0 else 200
 

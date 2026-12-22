@@ -169,6 +169,19 @@ fun LinkScreen(vm: AppViewModel, snackbar: SnackbarHostState, canGoBack: Boolean
             io.github.soundtouchradio.ui.components.FilledTonalButton(onClick = onWifiSetup, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_configurar_la_wi_fi_del)).uppercase())
             }
+            if (speakers.isEmpty()) {
+                SectionTitle(Txt.s(R.string.ui_sin_soundtouch_a_mano))
+                Text(
+                    androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_sin_soundtouch_a_mano_detalle),
+                    style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                OutlinedButton(
+                    onClick = { vm.selectPhone(); onLinked() },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_escuchar_en_este_movil)).uppercase())
+                }
+            }
         }
     }
 }

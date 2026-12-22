@@ -166,7 +166,7 @@ fun RadioScreen(
             NowPlayingPanel(
                 speaker = target, state = state, onEq = { showEq = true },
                 onStop = vm::stop, onPause = vm::pause, onResume = vm::resume,
-                onVolume = vm::setVolume, onMute = vm::toggleMute, onLink = onLink, onVolumeStep = vm::stepVolume,
+                onVolume = vm::setVolume, onMute = vm::toggleMute, onLink = onLink, onUsePhone = vm::selectPhone, onVolumeStep = vm::stepVolume,
                 onFix = { a ->
                     when (a) {
                         FixAction.TRY_HTTP -> vm.tryHttpVariant(state.stationId)

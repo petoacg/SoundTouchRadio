@@ -1,5 +1,5 @@
 # kotlinx.serialization: conservar los serializadores generados de nuestras clases @Serializable.
--keepattributes *Annotation*, InnerClasses, Signature
+-keepattributes *Annotation*, RuntimeVisibleAnnotations, InnerClasses, Signature
 -dontnote kotlinx.serialization.**
 -keepclassmembers @kotlinx.serialization.Serializable class io.github.soundtouchradio.** {
     *** Companion;

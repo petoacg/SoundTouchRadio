@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -102,6 +103,7 @@ fun NowPlayingPanel(
     onMute: () -> Unit,
     onFix: (FixAction) -> Unit,
     onLink: () -> Unit,
+    onUsePhone: () -> Unit = {},
     /** Un punto arriba (+1) o abajo (−1): acciones de TalkBack de la barra. */
     onVolumeStep: (Int) -> Unit = {},
     /** Hoja «Sonido» (ecualizador). Solo con «Este móvil» (1.10.2). */
@@ -120,7 +122,8 @@ fun NowPlayingPanel(
     Column(modifier.fillMaxWidth()) {
     // Avisos y fallos (1.13.0): van en una franja ENCIMA del panel, nunca dentro. El panel es un frontal de tamaño fijo:
     // no crece ni encoge al cambiar de estado o de emisora.
-    if (speaker != null) Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+    // Fondo opaco del color de la pantalla: entre el aviso y el panel no asoma la lista (1.20.0).
+    if (speaker != null) Column(Modifier.fillMaxWidth().background(cs.surface).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp)) {
         // Avisos del stream que suena (ámbar).
         val warn = state.resolved?.warnings.orEmpty()
         AnimatedVisibility(phase is Phase.Playing && (StreamWarning.HTTPS in warn)) {
@@ -152,13 +155,19 @@ fun NowPlayingPanel(
                 }
                 }
             }
-        } else if (phase is Phase.Standby && state.powerTarget == null) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { onFix(FixAction.POWER) }) { Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_encender)).uppercase()) }
-            }
         } else if (phase is Phase.Unreachable) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { onFix(FixAction.LINK) }) { Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_buscar_altavoz)).uppercase()) }
+            // Línea de aviso con su motivo y una tecla pequeña (1.20.0). En reposo no hay franja: el panel ya lo dice
+            // (ámbar, ESPERA, «Altavoz en reposo») y el ⏻ de arriba es el interruptor.
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh)
+                    .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(Txt.s(R.string.ui_no_responde_corto), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = { onFix(FixAction.LINK) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.heightIn(min = 36.dp)) {
+                    Text(Txt.s(R.string.ui_tecla_buscar))
+                }
             }
         }
 
@@ -175,12 +184,20 @@ fun NowPlayingPanel(
             if (speaker == null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SpeakerGrille(null, GrilleMode.IDLE, Txt.s(R.string.ui_sin_altavoz_2), size = 48.dp)
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_sin_altavoz), style = MaterialTheme.typography.titleMedium)
-                        Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_vincula_tu_soundtouch_para_empezar), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                        Text(androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_sin_altavoz_detalle), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                     }
-                    Button(onClick = onLink) { Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_vincular)).uppercase()) }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onLink, modifier = Modifier.weight(1f)) {
+                        Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_vincular)).uppercase())
+                    }
+                    OutlinedButton(onClick = onUsePhone, modifier = Modifier.weight(1f)) {
+                        Text((androidx.compose.ui.res.stringResource(io.github.soundtouchradio.R.string.ui_este_movil)).uppercase())
+                    }
                 }
                 return@Column
             }

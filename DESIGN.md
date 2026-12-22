@@ -249,7 +249,7 @@ Radios de 4/8/12/16/24 dp. Los mandos de reproducción y las teclas de preset so
 
 ### Panel «Ahora suena» (1.12.0; fijo desde la 1.13.0)
 - Esquinas de 16 dp y una junta de 1 dp (outlineVariant al 60 %) en el borde: pieza de la misma carcasa.
-- **Tamaño fijo.** No crece ni encoge con el estado ni con el nombre de la emisora. Los avisos (https, fallo con su acción, «Encender», «Buscar altavoz») van en una franja **encima** del panel, nunca dentro.
+- **Tamaño fijo.** No crece ni encoge con el estado ni con el nombre de la emisora. Los avisos (https, fallo con su acción y «No responde en la red» con la tecla BUSCAR) van en una franja **encima** del panel, nunca dentro, sobre fondo opaco para que no asome la lista. **En reposo no hay franja** (1.20.0): lo dicen el ámbar, el piloto ESPERA y «Altavoz en reposo», y el ⏻ de la barra superior pasa a tinta clara porque es la acción que toca.
 - **Ventana de lectura:** rectángulo de 8 dp en surfaceContainerLowest con borde de 1 dp, plano y sin brillo, con tres líneas fijas:
   1. nombre (Roboto), una sola línea;
   2. estado · formato · temporizador (Plex Mono), una sola línea;

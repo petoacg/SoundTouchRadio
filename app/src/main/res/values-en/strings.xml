@@ -652,4 +652,10 @@
     <string name="ui_tecla_ocultar">HIDE</string>
     <string name="ui_desplegado">expanded</string>
     <string name="ui_plegado">collapsed</string>
+    <string name="ui_no_responde_corto">Not responding on the network</string>
+    <string name="ui_tecla_buscar">FIND</string>
+    <string name="ui_sin_altavoz_detalle">Link your SoundTouch or listen on this phone.</string>
+    <string name="ui_sin_soundtouch_a_mano">No SoundTouch nearby</string>
+    <string name="ui_sin_soundtouch_a_mano_detalle">You can still use the app on this phone, with headphones or Bluetooth.</string>
+    <string name="ui_escuchar_en_este_movil">Listen on this phone</string>
 </resources>

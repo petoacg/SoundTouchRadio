@@ -273,7 +273,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun play(station: Station) {
         if (phoneMode()) return c.phone.play(PlayRequest(station.id, station.name, station.url))
-        val ctrl = activeController.value ?: return snack(Snack(Txt.s(R.string.ui_primero_vincula_un_altavoz)))
+        val ctrl = activeController.value ?: return snack(Snack(
+            Txt.s(R.string.ui_primero_vincula_un_altavoz),
+            actionLabel = Txt.s(R.string.ui_este_movil).uppercase(),
+            action = { selectPhone(); play(station) },
+        ))
         ctrl.play(PlayRequest(station.id, station.name, station.url))
     }
 
@@ -477,8 +481,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun useLinked(manual: Boolean) {
         val r = _link.value ?: return
         val rec = r.toRecord(manual, System.currentTimeMillis()) ?: return
+        if (phoneMode()) c.phone.stop()
         c.speakers.remember(rec)
-        c.settings.update { it.copy(activeSpeakerId = rec.id) }
+        c.settings.update { it.copy(activeSpeakerId = rec.id, playOnPhone = false) }
         snack(Snack(Txt.s(R.string.ui_vinculado, rec.name)))
         _link.value = null
     }

@@ -224,8 +224,10 @@ fun PowerButton(on: Boolean?, pending: Boolean, speakerName: String, onToggle: (
         ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PowerSettingsNew, contentDescription = null) }
         else androidx.compose.material3.OutlinedIconButton(
             onClick = { onToggle(true) }, enabled = on != null && !pending, modifier = a11y,
-            border = androidx.compose.foundation.BorderStroke(1.dp, if (on != null && !pending) cs.outline else cs.outlineVariant),
-        ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PowerSettingsNew, contentDescription = null, tint = cs.onSurfaceVariant) }
+            // En reposo (1.20.0), contorno y signo en tinta clara: es la acción que toca ahora. Sin altavoz, apagado en gris.
+            border = androidx.compose.foundation.BorderStroke(1.dp, when { on == false && !pending -> cs.onSurface; on != null && !pending -> cs.outline; else -> cs.outlineVariant }),
+        ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.PowerSettingsNew, contentDescription = null,
+            tint = if (on == false && !pending) cs.onSurface else cs.onSurfaceVariant) }
         if (pending) androidx.compose.material3.CircularProgressIndicator(Modifier.size(46.dp), strokeWidth = 2.dp, color = cs.primary)
     }
 }
