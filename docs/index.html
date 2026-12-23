@@ -96,10 +96,10 @@
   .top-actions { display: flex; align-items: center; gap: 4px; position: relative; }
   .key {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 30px; padding: 6px 10px; border-radius: 4px; background: var(--low);
+    min-height: 30px; padding: 6px 10px; border-radius: 4px; background: transparent;
     border: 1px solid rgba(142,144,147,0.72); color: var(--ink); cursor: pointer;
     font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; line-height: 16px;
-    transition: transform 90ms ease, border-color 140ms ease, opacity 140ms ease;
+    transition: transform 160ms cubic-bezier(0.23,1,0.32,1), border-color 140ms cubic-bezier(0.23,1,0.32,1), box-shadow 140ms cubic-bezier(0.23,1,0.32,1), opacity 140ms cubic-bezier(0.23,1,0.32,1);
     white-space: nowrap; flex-shrink: 0;
   }
   .light .key { border-color: rgba(117,119,122,0.72); }
@@ -110,19 +110,22 @@
   }
   .key.text-btn { border: none; background: transparent; padding: 0 8px; height: 36px; color: var(--ink); }
   .key.danger { color: var(--error); border-color: rgba(255,180,171,0.5); }
-  .key:active:not(:disabled) { transform: scale(0.97); }
+  .key:active:not(:disabled) { transform: scale(0.97); transition-duration: 100ms; }
   .key:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--hair); color: var(--dim); }
   .key.on-green {
     border-color: rgba(var(--green-rgb), var(--contour-a));
     box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), var(--contour-in));
+    transition-duration: 90ms;
   }
   .key.on-amber {
     border-color: rgba(var(--amber-rgb), var(--contour-a));
     box-shadow: inset 0 0 0 0.5px rgba(var(--amber-rgb), var(--contour-in));
+    transition-duration: 90ms;
   }
   .pilot {
     width: 5.5px; height: 5.5px; border-radius: 1px; flex-shrink: 0; display: inline-block;
     background: transparent; border: 1px solid var(--outline);
+    transition: background-color 140ms cubic-bezier(0.23,1,0.32,1), border-color 140ms cubic-bezier(0.23,1,0.32,1);
   }
   .pilot.solid { background: var(--notch); border: none; }
   .pilot.dim { border-color: var(--dim); }
@@ -131,18 +134,22 @@
   .pilot.ivory { background: var(--ivory); border-color: var(--ivory); }
   .pilot.err { background: var(--error); border-color: var(--error); }
   .radio-sq {
-    width: 11px; height: 11px; border-radius: 1.5px; flex-shrink: 0; display: inline-block;
-    background: var(--notch);
+    width: 11px; height: 11px; border-radius: 1px; flex-shrink: 0; display: inline-block;
+    background: var(--lowest); border: 1px solid rgba(142,144,147,0.55);
   }
-  .radio-sq.on { background: var(--green); }
+  .light .radio-sq { border-color: rgba(117,119,122,0.55); }
+  .radio-sq.on { background: var(--green); border-color: var(--green); }
   .sw-btn {
     display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px;
-    border-radius: 4px; background: var(--panel); border: 1px solid var(--outline);
+    border-radius: 4px; background: transparent; border: 1px solid rgba(142,144,147,0.72);
     color: var(--ink); cursor: pointer; font-size: 10.5px; letter-spacing: 0.08em; flex-shrink: 0;
+    transition: transform 160ms cubic-bezier(0.23,1,0.32,1), border-color 140ms cubic-bezier(0.23,1,0.32,1), box-shadow 140ms cubic-bezier(0.23,1,0.32,1);
   }
+  .sw-btn:active { transform: scale(0.97); transition-duration: 100ms; }
   .sw-btn.on {
     border-color: rgba(var(--green-rgb), var(--contour-a));
     box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), var(--contour-in));
+    transition-duration: 90ms;
   }
   .tag {
     display: inline-flex; align-items: center; justify-content: center;
@@ -237,9 +244,10 @@
   }
   .np-top { display: flex; align-items: center; }
   .grille {
-    width: 56px; height: 56px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 1px; flex-shrink: 0;
+    width: 56px; height: 56px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(6, 1fr);
+    place-items: center; padding: 0; gap: 0; flex-shrink: 0;
   }
-  .grille i { display: block; border-radius: 99px; background: var(--notch); }
+  .grille i { display: block; width: 5.6px; height: 5.6px; border-radius: 9999px; background: var(--notch); }
   .rds {
     flex: 1; min-width: 0; margin-left: 10px; border-radius: 8px; background: var(--lowest);
     border: 1px solid rgba(69,71,74,0.70); padding: 7px 8px; display: flex; flex-direction: column;
@@ -254,15 +262,23 @@
   .tr-pair { display: flex; gap: 6px; margin-left: 8px; flex-shrink: 0; }
   .tr-btn {
     width: 48px; height: 48px; aspect-ratio: 1 / 1; flex-shrink: 0; border-radius: 9999px;
-    background: var(--low); border: 1px solid rgba(142,144,147,0.72);
+    background: transparent; border: 1px solid rgba(142,144,147,0.72);
     color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform 160ms cubic-bezier(0.23,1,0.32,1), border-color 140ms cubic-bezier(0.23,1,0.32,1), box-shadow 140ms cubic-bezier(0.23,1,0.32,1);
   }
   .light .tr-btn { border-color: rgba(117,119,122,0.72); }
-  .tr-btn:active:not(:disabled) { transform: scale(0.96); }
+  .tr-btn:active:not(:disabled) { transform: scale(0.96); transition-duration: 100ms; }
   .tr-btn:disabled { background: transparent; border-color: rgba(69,71,74,0.55); color: var(--dim); cursor: not-allowed; }
   .tr-btn.playing {
     border-color: rgba(var(--green-rgb), var(--contour-a));
     box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), var(--contour-in));
+    transition-duration: 90ms;
+  }
+  @keyframes grillePulse { from { opacity: 0.72; } to { opacity: 1; } }
+  .grille.playing i[data-lit="1"] { animation: grillePulse 1400ms ease-in-out infinite alternate; }
+  @media (prefers-reduced-motion: reduce) {
+    .key, .tr-btn, .sw-btn, .pilot, .bus-cap { transition-duration: 0ms !important; }
+    .grille.playing i[data-lit="1"] { animation: none !important; opacity: 1 !important; }
   }
   .vol-row { display: flex; align-items: center; margin-top: 10px; }
   .vol-col { flex: 1; position: relative; height: 56px; display: flex; flex-direction: column; }
@@ -280,9 +296,9 @@
   .tick { position: absolute; top: 0; width: 1px; transform: translateX(-50%); background: var(--outline); opacity: 0.55; height: 3px; }
   .tick.maj { height: 6px; opacity: 0.9; }
   .t-lbl { position: absolute; top: 8px; font-size: 9px; line-height: 12px; color: var(--muted); }
-  .vol-num { min-width: 36px; padding-left: 12px; text-align: right; font-size: 16px; font-weight: 500; flex-shrink: 0; }
+  .vol-num { min-width: 36px; padding-left: 12px; text-align: right; font-size: 14px; font-weight: 500; flex-shrink: 0; }
   .np-keys { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 36px; }
-  .dimmed { opacity: 0.4; }
+  .dimmed { opacity: 0.45; }
   .menu {
     position: absolute; top: 44px; right: 0; width: 204px; z-index: 30;
     border-radius: 4px; background: var(--panel); border: 1px solid var(--dock-border);
@@ -298,19 +314,19 @@
     display: flex; flex-direction: column; justify-content: flex-end;
   }
   .sheet {
-    background: var(--panel); border-top: 1px solid var(--hair); border-radius: 20px 20px 0 0;
-    max-height: 86%; overflow-y: auto; padding: 12px 20px 26px; display: flex; flex-direction: column; gap: 12px;
+    background: var(--low); border-top: 1px solid var(--hair); border-radius: 24px 24px 0 0;
+    max-height: 88%; overflow-y: auto; padding: 14px 24px 28px; display: flex; flex-direction: column; gap: 10px;
   }
-  .handle { width: 36px; height: 4px; border-radius: 99px; background: var(--muted); opacity: 0.7; margin: 0 auto 2px; }
-  .sh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .sh-head h2 { margin: 0; font-size: 22px; font-weight: 400; }
+  .handle { width: 32px; height: 4px; border-radius: 99px; background: var(--muted); opacity: 0.4; margin: 0 auto 6px; }
+  .sh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 0 6px; }
+  .sh-head h2 { margin: 0; font-size: 22px; font-weight: 400; line-height: 28px; }
   .sh-sec { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding-top: 4px; }
-  .sh-sec span { font-size: 10.5px; letter-spacing: 0.10em; color: var(--muted); text-transform: uppercase; }
+  .sh-sec span { font-size: 11px; letter-spacing: 0.10em; color: var(--muted); text-transform: uppercase; }
   .sh-row {
-    display: flex; align-items: center; gap: 12px; padding: 10px 0; border: none; background: transparent;
+    display: flex; align-items: center; gap: 16px; padding: 10px 0; border: none; background: transparent;
     color: var(--ink); width: 100%; text-align: left; cursor: pointer;
   }
-  .sh-div { border: none; border-top: 1px solid var(--hair); margin: 2px 0; opacity: 0.7; }
+  .sh-div { border: none; border-top: 1px solid var(--hair); margin: 4px 0; opacity: 0.55; }
   .subscreen {
     position: absolute; inset: 0; z-index: 35; background: var(--chassis);
     display: flex; flex-direction: column; overflow: hidden;
@@ -451,7 +467,7 @@
       { id: 'w1', name: 'SoundTouch 10', type: 'SoundTouch 10', host: '192.168.1.150' }
     ],
     btDevices: [
-      { name: 'EDIFIER R1855DB', mac: '6C:16:29:6F:5C:65', connected: true },
+      { name: 'EDIFIER R1855DB', mac: '6C:16:29:6F:5C:65', connected: false },
       { name: 'OPPO Enco X3s', mac: 'A8:E6:E8:93:BE:C0', connected: false },
       { name: 'realme Buds Air 3S', mac: '74:D7:13:79:60:F6', connected: false }
     ],
@@ -600,11 +616,12 @@
       for(let col=0;col<6;col++){
         const lvl = (5-row)*6 + col;
         let bg = 'var(--notch)', op = '1';
-        if (state.power && !state.muted && lvl < litDots) {
+        const isLit = state.power && !state.muted && lvl < litDots;
+        if (isLit) {
           bg = isPlaying ? 'var(--green)' : 'var(--muted)';
-          if (!isPlaying) op = '0.68';
+          if (!isPlaying) op = '0.44';
         }
-        grilleHtml += '<i style="background:'+bg+';opacity:'+op+'"></i>';
+        grilleHtml += '<i '+(isLit && isPlaying ? 'data-lit="1" ' : '')+'style="background:'+bg+';opacity:'+op+'"></i>';
       }
     }
 
@@ -666,7 +683,7 @@
       + '<div class="bus-cap '+(isPlaying?'lit':'')+'" style="left:'+busPct+'"><span></span></div>'
       + '</div></div>'
       + '<button class="visor-btn" data-sheet="output">'
-      + '<span class="pilot solid '+(state.power?'green':'')+'"></span>'
+      + '<span class="pilot '+(state.power?'green':'')+'" style="width:6px;height:6px"></span>'
       + '<span class="tag mono">'+currentBusTag()+'</span>'
       + '<span class="visor-name mono">'+esc(currentDeviceName())+'</span>'
       + '</button></div>'
@@ -710,7 +727,7 @@
 
       + '<div class="dock">'
       + '<div class="np-top">'
-      + '<div class="grille">'+grilleHtml+'</div>'
+      + '<div class="grille '+(isPlaying && !state.muted ? 'playing' : '')+'">'+grilleHtml+'</div>'
       + '<div class="rds '+(state.power?'':'dimmed')+'">'
       + '<div class="rds-name">'+esc(st.name)+'</div>'
       + '<div class="rds-meta mono">'+esc(rdsText)+'</div>'
@@ -735,7 +752,7 @@
       + '</div>'
       + '<div class="ticks">'+ticksHtml+'</div>'
       + '</div>'
-      + '<div class="vol-num mono '+(state.power?'':'dimmed')+'">'+state.volume+'</div>'
+      + '<div class="vol-num mono '+(state.power&&!state.muted?'':'dimmed')+'">'+(state.power?state.volume:'—')+'</div>'
       + '</div>'
 
       + '<div class="np-keys">'
@@ -748,30 +765,30 @@
     if (state.sheet === 'output') {
       html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
         + '<div class="handle"></div>'
-        + '<div class="sh-head"><h2>Salida de audio</h2><span class="mono" style="font-size:9.5px;letter-spacing:0.08em;color:var(--muted)">SELECCIÓN · 1 TOQUE</span></div>'
-        + '<div class="sh-sec mono"><span>MÓVIL</span><span style="opacity:0.7">LOCAL</span></div>'
+        + '<div class="sh-head"><h2>Salida de audio</h2><span class="mono" style="font-size:11px;letter-spacing:0.08em;color:var(--muted)">SELECCIÓN · 1 TOQUE</span></div>'
+        + '<div class="sh-sec mono"><span>MÓVIL</span><span style="opacity:0.7;padding-right:4px">LOCAL</span></div>'
         + '<button class="sh-row" data-pick-bus="PHONE">'
         + '<span class="radio-sq '+(state.power&&state.bus==='PHONE'?'on':'')+'"></span>'
-        + '<div style="flex:1;min-width:0"><div style="font-size:15px">Pixel 10</div><div style="font-size:12.5px;color:var(--muted)">Altavoz integrado</div></div>'
+        + '<div style="flex:1;min-width:0"><div style="font-size:16px;line-height:22px">Pixel 10</div><div style="font-size:14px;line-height:20px;color:var(--muted)">Altavoz integrado</div></div>'
         + '</button>'
         + '<hr class="sh-div" />'
-        + '<div class="sh-sec mono"><span>BLUETOOTH</span><button class="key mono" style="height:28px;font-size:10px" data-nav="bluetooth">GESTIONAR ↗</button></div>'
+        + '<div class="sh-sec mono"><span>BLUETOOTH</span><button class="key mono" style="width:124px;min-height:30px;padding:6px 8px;font-size:11.5px" data-nav="bluetooth">GESTIONAR ↗</button></div>'
         + state.btDevices.map(d => {
             const act = state.power && state.bus==='BLUETOOTH' && d.connected && state.btSelected===d.name;
             return '<button class="sh-row" data-pick-bt="'+esc(d.name)+'">'
               + '<span class="radio-sq '+(act?'on':'')+'"></span>'
-              + '<div style="flex:1;min-width:0"><div style="font-size:15px">'+esc(d.name)+'</div><div style="font-size:12.5px;color:var(--muted)">'+(d.connected?'Conectado':'Desconectado')+'</div></div>'
+              + '<div style="flex:1;min-width:0"><div style="font-size:16px;line-height:22px">'+esc(d.name)+'</div><div style="font-size:14px;line-height:20px;color:var(--muted)">'+(d.connected?'Conectado':'Desconectado')+'</div></div>'
               + '<span class="tag mono '+(d.connected?'green':'')+'">'+(d.connected?'LISTO':'OFF')+'</span></button>';
           }).join('')
         + '<hr class="sh-div" />'
-        + '<div class="sh-sec mono"><span>WI-FI · SOUNDTOUCH</span><button class="key mono" style="height:28px;font-size:10px" data-nav="link">VINCULAR ↗</button></div>'
+        + '<div class="sh-sec mono"><span>WI-FI · SOUNDTOUCH</span><button class="key mono" style="width:124px;min-height:30px;padding:6px 8px;font-size:11.5px" data-nav="link">VINCULAR ↗</button></div>'
         + state.wifiDevices.map((w,i) => {
             const act = state.power && state.bus==='WIFI' && state.selectedWifi===i;
             return '<div class="sh-row" style="padding:6px 0">'
               + '<button class="sh-row" style="padding:4px 0;flex:1" data-pick-wifi="'+i+'">'
               + '<span class="radio-sq '+(act?'on':'')+'"></span>'
-              + '<div style="flex:1;min-width:0"><div style="font-size:15px">'+esc(w.name)+'</div><div class="mono" style="font-size:12px;color:var(--muted)">'+esc(w.type)+' · '+esc(w.host)+'</div></div></button>'
-              + '<button class="key mono" style="height:28px;padding:0 10px;font-size:10px" data-open-rename="'+w.id+'">REN.</button></div>';
+              + '<div style="flex:1;min-width:0"><div style="font-size:16px;line-height:22px">'+esc(w.name)+'</div><div class="mono" style="font-size:12.5px;line-height:18px;color:var(--muted)">'+esc(w.type)+' · '+esc(w.host)+'</div></div></button>'
+              + '<button class="key mono" style="min-height:30px;padding:6px 12px;font-size:11.5px" data-open-rename="'+w.id+'">REN.</button></div>';
           }).join('')
         + '</div></div>';
     } else if (state.sheet === 'add') {
