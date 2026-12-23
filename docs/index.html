@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>SoundTouch Radio v1.24.1 — Demo Interactiva Braun</title>
+<style>
+  :root {
+    --backdrop: #0d0e10;
+    --chassis: #1b1c1e;
+    --lowest: #141517;
+    --low: #1f2022;
+    --panel: #232426;
+    --preset: #3f4447;
+    --preset-ink: #dde1e3;
+    --ink: #e3e3e0;
+    --muted: #b8babd;
+    --dim: rgba(197,198,201,0.42);
+    --hair: #45474a;
+    --outline: rgba(142,144,147,0.72);
+    --notch: rgba(82,85,89,0.55);
+    --green: #8bd5a2;
+    --green-rgb: 139,213,162;
+    --amber: #ffb870;
+    --amber-rgb: 255,184,112;
+    --ivory: #d8d4c8;
+    --contour-a: 0.44;
+    --contour-in: 0.12;
+  }
+  .light {
+    --chassis: #f3f3ee;
+    --lowest: #deded8;
+    --low: #e6e6e1;
+    --panel: #e9e9e4;
+    --preset: #d4d6d4;
+    --preset-ink: #1d1e20;
+    --ink: #18191b;
+    --muted: #525458;
+    --dim: rgba(24,25,27,0.42);
+    --hair: #c2c3bc;
+    --outline: rgba(100,102,106,0.72);
+    --notch: rgba(90,92,96,0.3);
+    --green: #1f7a46;
+    --green-rgb: 31,122,70;
+    --amber: #b9640e;
+    --amber-rgb: 185,100,14;
+    --ivory: #8c8472;
+    --contour-a: 0.62;
+    --contour-in: 0.18;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: var(--backdrop); color: #e3e3e0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", "IBM Plex Mono", Menlo, monospace; }
+  .stage { padding: 18px 12px 26px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .banner { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9ea0a4; text-align: center; }
+  .banner b { color: #8bd5a2; font-weight: 500; }
+  .phone {
+    position: relative; width: 100%; max-width: 392px; height: 804px;
+    border-radius: 36px; padding: 10px; background: #232528;
+    border: 1.5px solid #3c3e42; box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+  .screen {
+    position: relative; width: 100%; height: 100%; border-radius: 26px; overflow: hidden;
+    background: var(--chassis); color: var(--ink); border: 1px solid var(--hair);
+    display: flex; flex-direction: column; transition: background 180ms ease, color 180ms ease;
+  }
+  .status {
+    height: 28px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--muted); flex-shrink: 0;
+  }
+  .cam { width: 9px; height: 9px; border-radius: 99px; background: #0d0e10; }
+  .topbar {
+    height: 50px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .topbar h1 { margin: 0; font-size: 20px; font-weight: 400; letter-spacing: -0.01em; }
+  .top-actions { display: flex; align-items: center; gap: 6px; position: relative; }
+  .key {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 10px; border-radius: 4px; background: transparent;
+    border: 1px solid var(--outline); color: var(--ink); cursor: pointer;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+    transition: transform 90ms ease, border-color 140ms ease, opacity 140ms ease;
+  }
+  .key:active:not(:disabled) { transform: scale(0.97); }
+  .key:disabled { opacity: 0.35; cursor: not-allowed; border-color: var(--hair); }
+  .key.on-green {
+    border-color: rgba(var(--green-rgb), var(--contour-a));
+    box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), var(--contour-in));
+  }
+  .key.on-amber {
+    border-color: rgba(var(--amber-rgb), var(--contour-a));
+    box-shadow: inset 0 0 0 0.5px rgba(var(--amber-rgb), var(--contour-in));
+  }
+  .pilot {
+    width: 6px; height: 6px; border-radius: 1px; flex-shrink: 0; display: inline-block;
+    background: var(--lowest); border: 1px solid rgba(142,144,147,0.55);
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  .pilot.green { background: var(--green); border-color: var(--green); }
+  .pilot.amber { background: var(--amber); border-color: var(--amber); }
+  .pilot.ivory { background: var(--ivory); border-color: var(--ivory); }
+  .icon-btn {
+    width: 34px; height: 34px; border: none; background: transparent; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px;
+  }
+  .icon-btn:active { background: var(--low); }
+  .deck { padding: 4px 16px 8px; display: flex; gap: 8px; flex-shrink: 0; }
+  .bus-box {
+    width: 47%; height: 48px; border-radius: 4px; background: var(--low);
+    border: 1px solid var(--hair); padding: 5px 8px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .bus-labels { display: flex; justify-content: space-between; }
+  .bus-btn {
+    border: none; background: transparent; padding: 0; cursor: pointer; display: inline-flex;
+    align-items: center; gap: 3px; font-size: 8.5px; letter-spacing: 0.04em; color: var(--dim);
+  }
+  .bus-btn.cur { color: var(--ink); }
+  .bus-track {
+    position: relative; height: 16px; display: flex; align-items: center; cursor: pointer;
+  }
+  .bus-rail { width: 100%; height: 6px; border-radius: 2px; background: var(--lowest); border: 1px solid var(--hair); }
+  .bus-detent { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--outline); opacity: 0.45; }
+  .bus-cap {
+    position: absolute; top: 50%; width: 24px; height: 13px; border-radius: 2px;
+    transform: translate(-50%, -50%); background: var(--ink); display: flex; align-items: center; justify-content: center;
+    transition: left 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bus-cap span { width: 2px; height: 8px; background: var(--hair); }
+  .bus-cap.lit span { background: var(--green); }
+  .visor-btn {
+    width: 53%; height: 48px; border-radius: 4px; background: var(--lowest);
+    border: 1px solid var(--hair); padding: 0 10px; display: flex; align-items: center; gap: 7px;
+    color: var(--ink); cursor: pointer; text-align: left;
+  }
+  .visor-tag {
+    font-size: 8.5px; padding: 1px 4px; border-radius: 2px; border: 1px solid var(--hair); color: var(--muted); flex-shrink: 0;
+  }
+  .visor-name { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .sec {
+    padding: 10px 16px 6px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    transition: opacity 150ms ease;
+  }
+  .sec span { font-size: 10px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+  .sec hr { flex: 1; border: none; border-top: 1px solid var(--hair); margin: 0; }
+  .presets {
+    padding: 2px 12px 4px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 2px;
+    transition: opacity 150ms ease;
+  }
+  .preset {
+    border: none; background: transparent; padding: 0; display: flex; flex-direction: column;
+    align-items: center; cursor: pointer; color: var(--ink);
+  }
+  .preset:active .p-disc { transform: scale(0.95); }
+  .p-wrap { position: relative; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
+  .p-wrap svg { position: absolute; inset: 0; width: 64px; height: 64px; pointer-events: none; }
+  .p-disc {
+    width: 46px; height: 46px; border-radius: 99px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 500; transition: transform 90ms ease;
+  }
+  .p-disc.filled { background: var(--preset); color: var(--preset-ink); }
+  .p-disc.empty { background: transparent; border: 1px solid var(--outline); color: var(--muted); }
+  .p-lbl {
+    margin-top: 2px; font-size: 10px; line-height: 1.15; text-align: center;
+    height: 24px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .np-wrap { padding: 4px 16px 14px; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+  .np {
+    border-radius: 6px; background: var(--panel); border: 1px solid var(--hair); padding: 12px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .np-top { display: flex; gap: 10px; align-items: center; }
+  .grille {
+    width: 52px; height: 52px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 2px; flex-shrink: 0;
+  }
+  .grille i { display: block; border-radius: 99px; background: var(--notch); }
+  .rds {
+    flex: 1; min-width: 0; border-radius: 4px; background: var(--lowest); border: 1px solid var(--hair);
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .rds-name { font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rds-meta { font-size: 10.5px; color: var(--muted); }
+  .rds-ann { display: flex; gap: 10px; margin-top: 2px; font-size: 9px; letter-spacing: 0.06em; color: var(--dim); }
+  .rds-ann span { display: inline-flex; align-items: center; gap: 4px; }
+  .rds-ann span.lit { color: var(--ink); }
+  .np-mid { display: flex; align-items: center; gap: 10px; }
+  .tr-btn {
+    width: 42px; height: 42px; border-radius: 99px; background: transparent; border: 1px solid var(--ink);
+    color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    transition: transform 90ms ease, border-color 140ms ease;
+  }
+  .tr-btn:active:not(:disabled) { transform: scale(0.95); }
+  .tr-btn:disabled { border-color: var(--hair); color: var(--dim); cursor: not-allowed; }
+  .tr-btn.playing {
+    border-color: rgba(var(--green-rgb), 0.62);
+    box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), 0.22);
+  }
+  .vol-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .leds { display: flex; gap: 2.5px; }
+  .leds span { flex: 1; height: 5px; border-radius: 1px; background: var(--notch); transition: background 110ms ease; }
+  .fader-box { position: relative; height: 20px; display: flex; align-items: center; }
+  .fader-rail { width: 100%; height: 2px; background: var(--hair); }
+  .fader-fill { position: absolute; left: 0; height: 2px; background: var(--green); }
+  .fader-cap {
+    position: absolute; top: 50%; width: 7px; height: 16px; border-radius: 1.5px;
+    transform: translate(-50%, -50%); background: var(--ink); pointer-events: none;
+  }
+  .fader-cap i { position: absolute; top: 50%; left: 0; right: 0; height: 2px; transform: translateY(-50%); background: var(--green); }
+  .fader-range { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+  .vol-scale { display: flex; justify-content: space-between; font-size: 9px; color: var(--dim); }
+  .vol-num { width: 28px; text-align: right; font-size: 16px; font-weight: 500; flex-shrink: 0; }
+  .np-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 8px; border-top: 1px solid var(--hair); }
+  .dimmed { opacity: 0.4; }
+  /* Popover menu */
+  .menu {
+    position: absolute; top: 40px; right: 0; width: 200px; z-index: 30;
+    border-radius: 5px; background: var(--panel); border: 1px solid var(--hair);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45); overflow: hidden;
+  }
+  .menu button {
+    width: 100%; padding: 11px 14px; border: none; border-bottom: 1px solid var(--hair);
+    background: transparent; color: var(--ink); text-align: left; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .menu button:last-child { border-bottom: none; }
+  .menu button:hover { background: var(--low); }
+  /* Bottom Sheet & Subscreen overlay */
+  .overlay {
+    position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,0.62);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .sheet {
+    background: var(--chassis); border-top: 1px solid var(--hair); border-radius: 14px 14px 0 0;
+    max-height: 84%; overflow-y: auto; padding: 10px 16px 20px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .handle { width: 42px; height: 4px; border-radius: 99px; background: var(--hair); margin: 0 auto 4px; }
+  .sh-head { display: flex; align-items: center; justify-content: space-between; }
+  .sh-head h2 { margin: 0; font-size: 18px; font-weight: 500; }
+  .subscreen {
+    position: absolute; inset: 28px 0 0 0; z-index: 35; background: var(--chassis);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sub-body { flex: 1; overflow-y: auto; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .row-card {
+    border-radius: 5px; background: var(--low); border: 1px solid var(--hair);
+    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .row-card.active { border-color: rgba(var(--green-rgb), var(--contour-a)); background: var(--panel); }
+  .row-meta { min-width: 0; flex: 1; }
+  .row-title { font-size: 13.5px; font-weight: 500; }
+  .row-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .seg-bank {
+    display: grid; border-radius: 4px; background: var(--lowest); border: 1px solid var(--hair); overflow: hidden;
+  }
+  .seg-btn {
+    border: none; border-right: 1px solid var(--hair); background: transparent; color: var(--muted);
+    height: 36px; font-size: 10.5px; letter-spacing: 0.06em; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; gap: 5px;
+  }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn.active {
+    color: var(--ink); box-shadow: inset 0 0 0 1.2px rgba(var(--green-rgb), var(--contour-a));
+  }
+  .eq-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 14px 8px;
+    border-radius: 5px; background: var(--panel); border: 1px solid var(--hair); text-align: center;
+  }
+  .eq-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .eq-col input[type=range] {
+    writing-mode: vertical-lr; direction: rtl; height: 110px; width: 22px; accent-color: var(--green); cursor: ns-resize;
+  }
+  .search-inp {
+    width: 100%; height: 38px; border-radius: 4px; border: 1px solid var(--hair);
+    background: var(--lowest); color: var(--ink); padding: 0 12px; font-size: 13px;
+  }
+  .scanbar { height: 3px; background: var(--lowest); border-radius: 2px; overflow: hidden; }
+  .scanbar div { height: 100%; background: var(--green); transition: width 120ms linear; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="banner mono"><b>SOUNDTOUCH RADIO v1.24.1</b> · MAQUETA INTERACTIVA BRAUN (TOCA CUALQUIER MANDO)</div>
+  <div class="phone">
+    <div id="app" class="screen"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const DIRECTORY = [
+    { name: 'RNE Radio 3', meta: 'ES · MP3 128 kbps' },
+    { name: 'Radio Clásica', meta: 'ES · AAC 192 kbps' },
+    { name: 'Jazz FM', meta: 'UK · MP3 128 kbps' },
+    { name: 'FIP Jazz', meta: 'FR · AAC 192 kbps' },
+    { name: 'Onda Cero', meta: 'ES · MP3 96 kbps' },
+    { name: 'Cadena SER', meta: 'ES · MP3 128 kbps' },
+    { name: 'Rock FM', meta: 'ES · AAC 128 kbps' },
+    { name: 'Radio Swiss Jazz', meta: 'CH · AAC 128 kbps' },
+    { name: 'TSF Jazz', meta: 'FR · MP3 128 kbps' },
+    { name: 'BBC Radio 6', meta: 'UK · AAC 192 kbps' },
+    { name: 'KEXP Seattle', meta: 'US · AAC 160 kbps' },
+    { name: 'Radio Paradise', meta: 'US · FLAC / AAC 320' }
+  ];
+  const EQ_PRESETS = {
+    NEUTRO: [0,0,0,0,0],
+    VOZ: [-2,1,4,3,-1],
+    GRAVES: [5,3,0,1,2],
+    NOCHE: [2,0,-1,-2,-3]
+  };
+  const state = {
+    theme: 'dark',
+    power: true,
+    playing: true,
+    tuning: false,
+    muted: false,
+    mobileData: false,
+    volume: 62,
+    bus: 'WIFI',
+    selectedWifi: 0,
+    wifiDevices: [
+      { name: 'Salón', model: 'Bose SoundTouch 10 · 192.168.1.42' },
+      { name: 'Cocina', model: 'Bose SoundTouch 20 · 192.168.1.48' }
+    ],
+    btDevice: 'Edifier R1855DB',
+    scanning: false,
+    scanPct: 0,
+    activePreset: 0,
+    presets: [
+      { name: 'RNE Radio 3', meta: 'MP3 · 128 kbps' },
+      { name: 'Radio Clásica', meta: 'AAC · 192 kbps' },
+      { name: 'Jazz FM', meta: 'MP3 · 128 kbps' },
+      { name: 'FIP Jazz', meta: 'AAC · 192 kbps' },
+      { name: 'Onda Cero', meta: 'MP3 · 96 kbps' },
+      { name: 'Cadena SER', meta: 'MP3 · 128 kbps' },
+      { name: 'Rock FM', meta: 'AAC · 128 kbps' },
+      { name: 'Radio Swiss', meta: 'AAC · 128 kbps' },
+      null,
+      null
+    ],
+    eqOn: true,
+    eqProfile: 'GRAVES',
+    eqBands: [5,3,0,1,2],
+    sleepSec: 0,
+    sleepChoice: 0,
+    menuOpen: false,
+    sheet: null, // 'output' | 'eq' | 'sleep'
+    screen: 'main', // 'main' | 'directory' | 'alarm' | 'settings'
+    dirQuery: '',
+    assignSlot: null,
+    alarmOn: true,
+    alarmH: 7,
+    alarmM: 30,
+    alarmDays: [true,true,true,true,true,false,false]
+  };
+
+  setInterval(() => {
+    if (state.sleepSec > 0) {
+      state.sleepSec--;
+      if (state.sleepSec === 0) {
+        state.playing = false;
+        state.power = false;
+        state.sleepChoice = 0;
+      }
+      render();
+    }
+  }, 1000);
+
+  function fmtTime(sec){
+    const m = Math.floor(sec/60), s = sec%60;
+    return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+  function currentDeviceName(){
+    if (state.bus === 'PHONE') return 'Pixel 10';
+    if (state.bus === 'BLUETOOTH') return state.btDevice;
+    return state.wifiDevices[state.selectedWifi].name;
+  }
+  function currentBusTag(){
+    return state.bus === 'PHONE' ? 'MÓV' : state.bus === 'BLUETOOTH' ? 'BT' : 'WI-FI';
+  }
+  function segRingSvg(level, active){
+    const segs = 11, lit = active ? Math.round((level/100)*segs) : 0;
+    const start = 135, sweep = 270, gap = 6, segW = (sweep - gap*(segs-1))/segs;
+    const cx = 32, cy = 32, r = 28.5;
+    let paths = '';
+    for(let i=0;i<segs;i++){
+      const a0 = (start + i*(segW+gap))*Math.PI/180;
+      const a1 = (start + i*(segW+gap) + segW)*Math.PI/180;
+      const x0 = cx + r*Math.cos(a0), y0 = cy + r*Math.sin(a0);
+      const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
+      const stroke = i >= lit ? 'var(--notch)' : (i >= segs-2 ? 'var(--amber)' : 'var(--green)');
+      paths += '<path d="M '+x0.toFixed(1)+' '+y0.toFixed(1)+' A '+r+' '+r+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+'" fill="none" stroke="'+stroke+'" stroke-width="2.4" />';
+    }
+    return '<svg viewBox="0 0 64 64">'+paths+'</svg>';
+  }
+  function tunePreset(idx){
+    if (!state.power) return;
+    if (!state.presets[idx]) {
+      state.assignSlot = idx;
+      state.screen = 'directory';
+      render();
+      return;
+    }
+    state.activePreset = idx;
+    state.tuning = true;
+    state.playing = true;
+    render();
+    setTimeout(() => { state.tuning = false; render(); }, 320);
+  }
+  function startScan(){
+    state.scanning = true; state.scanPct = 10; render();
+    const id = setInterval(() => {
+      state.scanPct += 22;
+      if (state.scanPct >= 100) {
+        clearInterval(id);
+        state.scanning = false; state.scanPct = 0;
+      }
+      render();
+    }, 180);
+  }
+
+  function render(){
+    const root = document.getElementById('app');
+    root.className = 'screen' + (state.theme === 'light' ? ' light' : '');
+    const st = state.presets[state.activePreset] || { name: 'Sin emisora', meta: '—' };
+    const isPlaying = state.power && state.playing;
+    const busPct = state.bus === 'PHONE' ? '15%' : state.bus === 'BLUETOOTH' ? '50%' : '85%';
+
+    // Speaker grille 36 dots
+    const litDots = isPlaying && !state.muted ? Math.floor((state.volume/100)*36) : 0;
+    let grilleHtml = '';
+    for(let row=0;row<6;row++){
+      for(let col=0;col<6;col++){
+        const lvl = (5-row)*6 + col;
+        const bg = (isPlaying && !state.muted && lvl < litDots) ? 'var(--green)' : 'var(--notch)';
+        grilleHtml += '<i style="background:'+bg+'"></i>';
+      }
+    }
+
+    // 20 LEDs
+    const litLeds = isPlaying && !state.muted ? Math.round((state.volume/100)*20) : 0;
+    let ledsHtml = '';
+    for(let i=0;i<20;i++){
+      const bg = i < litLeds ? (i >= 16 ? 'var(--amber)' : 'var(--green)') : 'var(--notch)';
+      ledsHtml += '<span style="background:'+bg+'"></span>';
+    }
+
+    let html = ''
+      + '<div class="status mono"><span>01:28</span><span class="cam"></span><span>5G · 94%</span></div>'
+      + '<div class="topbar">'
+      + '<h1>Radio</h1>'
+      + '<div class="top-actions">'
+      + '<button class="key mono '+(state.power?'on-green':'')+'" data-act="power" title="Encender/Apagar">'
+      + '<span class="pilot '+(state.power?'green':'ivory')+'"></span>⏻</button>'
+      + '<button class="icon-btn" data-act="menu" title="Más opciones">⋮</button>'
+      + (state.menuOpen ? '<div class="menu">'
+        + '<button data-nav="directory"><span>Directorio de emisoras</span><span class="mono" style="font-size:10px;color:var(--muted)">›</span></button>'
+        + '<button data-nav="alarm"><span>Despertador</span><span class="mono" style="font-size:10px;color:'+(state.alarmOn?'var(--green)':'var(--muted)')+'">'+(state.alarmOn?String(state.alarmH).padStart(2,'0')+':'+String(state.alarmM).padStart(2,'0'):'OFF')+'</span></button>'
+        + '<button data-nav="settings"><span>Ajustes</span><span class="mono" style="font-size:10px;color:var(--muted)">v1.24.1</span></button>'
+        + '</div>' : '')
+      + '</div></div>'
+
+      // OutputDeck
+      + '<div class="deck">'
+      + '<div class="bus-box">'
+      + '<div class="bus-labels mono">'
+      + ['PHONE','BLUETOOTH','WIFI'].map(b => {
+          const lbl = b==='PHONE'?'MÓVIL':b==='BLUETOOTH'?'BT':'WI-FI';
+          const cur = state.bus === b;
+          return '<button class="bus-btn mono '+(cur&&state.power?'cur':'')+'" data-bus="'+b+'"><span class="pilot '+(cur&&state.power?'green':'')+'"></span>'+lbl+'</button>';
+        }).join('')
+      + '</div>'
+      + '<div class="bus-track" data-act="cycleBus">'
+      + '<div class="bus-rail"></div>'
+      + '<span class="bus-detent" style="left:15%"></span><span class="bus-detent" style="left:50%"></span><span class="bus-detent" style="left:85%"></span>'
+      + '<div class="bus-cap '+(isPlaying?'lit':'')+'" style="left:'+busPct+'"><span></span></div>'
+      + '</div></div>'
+      + '<button class="visor-btn" data-sheet="output">'
+      + '<span class="pilot '+(state.power?'green':'')+'"></span>'
+      + '<span class="visor-tag mono">'+currentBusTag()+'</span>'
+      + '<span class="visor-name mono">'+currentDeviceName()+'</span>'
+      + '</button></div>'
+
+      // Presets
+      + '<div class="sec mono '+(state.power?'':'dimmed')+'"><span>PRESINTONÍAS</span><hr/></div>'
+      + '<div class="presets '+(state.power?'':'dimmed')+'">'
+      + state.presets.map((p, i) => {
+          const play = isPlaying && state.activePreset === i && !state.muted;
+          return '<button class="preset" data-preset="'+i+'">'
+            + '<div class="p-wrap">' + segRingSvg(state.volume, play)
+            + '<div class="p-disc mono '+(p?'filled':'empty')+'">'+(i+1)+'</div></div>'
+            + '<span class="p-lbl">'+(p ? p.name : '')+'</span></button>';
+        }).join('')
+      + '</div>'
+
+      // NowPlaying
+      + '<div class="sec mono '+(state.power?'':'dimmed')+'"><span>REPRODUCCIÓN</span><hr/></div>'
+      + '<div class="np-wrap"><div class="np">'
+      + '<div class="np-top">'
+      + '<div class="grille">'+grilleHtml+'</div>'
+      + '<div class="rds '+(state.power?'':'dimmed')+'">'
+      + '<div class="rds-name">'+st.name+'</div>'
+      + '<div class="rds-meta mono">'+(state.power ? (state.muted ? 'Silenciado · '+st.meta : st.meta) : 'En espera de red')+'</div>'
+      + '<div class="rds-ann mono">'
+      + '<span class="'+(isPlaying&&!state.tuning?'lit':'')+'"><i class="pilot '+(isPlaying&&!state.tuning?'green':'')+'"></i>AIRE</span>'
+      + '<span class="'+(state.power&&(state.tuning||!state.playing)?'lit':'')+'"><i class="pilot '+(state.power&&(state.tuning||!state.playing)?'amber':'')+'"></i>ESPERA</span>'
+      + '<span class="'+(state.power&&state.mobileData?'lit':'')+'"><i class="pilot '+(state.power&&state.mobileData?'amber':'')+'"></i>DATOS</span>'
+      + '</div></div></div>'
+
+      + '<div class="np-mid">'
+      + '<button class="tr-btn '+(isPlaying?'playing':'')+'" data-act="playpause" '+(state.power?'':'disabled')+'>▶❚❚</button>'
+      + '<button class="tr-btn" data-act="stop" '+(isPlaying?'':'disabled')+'>■</button>'
+      + '<div class="vol-col">'
+      + '<div class="leds">'+ledsHtml+'</div>'
+      + '<div class="fader-box">'
+      + '<div class="fader-rail"></div>'
+      + (isPlaying && !state.muted ? '<div class="fader-fill" style="width:'+state.volume+'%"></div>' : '')
+      + '<div class="fader-cap" style="left:'+state.volume+'%;background:'+(state.power?'var(--ink)':'var(--outline)')+'">'+(isPlaying&&!state.muted?'<i></i>':'')+'</div>'
+      + '<input class="fader-range" type="range" min="0" max="100" value="'+state.volume+'" data-act="vol" '+(state.power?'':'disabled')+' />'
+      + '</div>'
+      + '<div class="vol-scale mono"><span>0</span><span>50</span><span>100</span></div>'
+      + '</div>'
+      + '<div class="vol-num mono '+(isPlaying&&!state.muted?'':'dimmed')+'">'+state.volume+'</div>'
+      + '</div>'
+
+      + '<div class="np-keys">'
+      + '<button class="key mono '+(state.power&&state.muted?'on-amber':'')+'" data-act="mute" '+(state.power?'':'disabled')+'><span class="pilot '+(state.power&&state.muted?'amber':'')+'"></span>MUTE</button>'
+      + '<button class="key mono '+(state.power&&state.sleepSec>0?'on-green':'')+'" data-sheet="sleep" '+(state.power?'':'disabled')+'><span class="pilot '+(state.power&&state.sleepSec>0?'green':'')+'"></span>'+(state.sleepSec>0?fmtTime(state.sleepSec):'SLEEP')+'</button>'
+      + '<button class="key mono '+(state.power&&state.eqOn?'on-green':'')+'" data-sheet="eq" '+(state.power?'':'disabled')+'><span class="pilot '+(state.power&&state.eqOn?'green':'')+'"></span>EQ</button>'
+      + '</div></div></div>';
+
+    // Bottom sheets
+    if (state.sheet === 'output') {
+      html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
+        + '<div class="handle"></div>'
+        + '<div class="sh-head"><h2>Salida de audio</h2><button class="key mono" data-close="sheet">CERRAR</button></div>'
+        + '<div class="sec mono" style="padding:4px 0"><span>MÓVIL</span><hr/></div>'
+        + '<div class="row-card '+(state.bus==='PHONE'?'active':'')+'">'
+        + '<div class="row-meta"><div class="row-title">Pixel 10</div><div class="row-sub mono">Altavoz del teléfono</div></div>'
+        + '<button class="key mono '+(state.bus==='PHONE'?'on-green':'')+'" data-pick-bus="PHONE"><span class="pilot '+(state.bus==='PHONE'?'green':'')+'"></span>'+(state.bus==='PHONE'?'ACTIVO':'USAR')+'</button></div>'
+        + '<div class="sec mono" style="padding:4px 0"><span>BLUETOOTH</span><hr/></div>'
+        + '<div class="row-card '+(state.bus==='BLUETOOTH'?'active':'')+'">'
+        + '<div class="row-meta"><div class="row-title">'+state.btDevice+'</div><div class="row-sub mono">Emparejado · Listo</div></div>'
+        + '<button class="key mono '+(state.bus==='BLUETOOTH'?'on-green':'')+'" data-pick-bus="BLUETOOTH"><span class="pilot '+(state.bus==='BLUETOOTH'?'green':'')+'"></span>'+(state.bus==='BLUETOOTH'?'ACTIVO':'USAR')+'</button></div>'
+        + '<div class="sec mono" style="padding:4px 0"><span>WI-FI · SOUNDTOUCH</span><hr/><button class="key mono" style="height:26px;font-size:9.5px" data-act="scan">BUSCAR</button></div>'
+        + (state.scanning ? '<div class="scanbar"><div style="width:'+state.scanPct+'%"></div></div>' : '')
+        + state.wifiDevices.map((d,i) => {
+            const act = state.bus==='WIFI' && state.selectedWifi===i;
+            return '<div class="row-card '+(act?'active':'')+'">'
+              + '<div class="row-meta"><div class="row-title">'+d.name+'</div><div class="row-sub mono">'+d.model+'</div></div>'
+              + '<button class="key mono '+(act?'on-green':'')+'" data-pick-wifi="'+i+'"><span class="pilot '+(act?'green':'')+'"></span>'+(act?'ACTIVO':'USAR')+'</button></div>';
+          }).join('')
+        + '</div></div>';
+    } else if (state.sheet === 'eq') {
+      const hz = ['60','230','910','3.6k','14k'];
+      html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
+        + '<div class="handle"></div>'
+        + '<div class="sh-head"><h2>Sonido · EQ</h2><button class="key mono '+(state.eqOn?'on-green':'')+'" data-act="toggleEq"><span class="pilot '+(state.eqOn?'green':'')+'"></span>'+(state.eqOn?'ON':'OFF')+'</button></div>'
+        + '<div class="seg-bank" style="grid-template-columns:repeat(4,1fr)">'
+        + Object.keys(EQ_PRESETS).map(k => '<button class="seg-btn mono '+(state.eqProfile===k?'active':'')+'" data-eqp="'+k+'"><span class="pilot '+(state.eqProfile===k&&state.eqOn?'green':'')+'"></span>'+k+'</button>').join('')
+        + '</div>'
+        + '<div class="eq-grid '+(state.eqOn?'':'dimmed')+'">'
+        + state.eqBands.map((v,i) => '<div class="eq-col mono"><span style="font-size:11px;color:'+(v===0?'var(--muted)':'var(--green)')+'">'+(v>0?'+'+v:v)+'</span>'
+          + '<input type="range" min="-12" max="12" value="'+v+'" data-eqb="'+i+'" '+(state.eqOn?'':'disabled')+' />'
+          + '<span style="font-size:10px;color:var(--muted)">'+hz[i]+'</span></div>').join('')
+        + '</div>'
+        + '<div style="display:flex;justify-content:space-between"><button class="key mono" data-eqp="NEUTRO">REINICIAR</button><button class="key mono" data-close="sheet">HECHO</button></div>'
+        + '</div></div>';
+    } else if (state.sheet === 'sleep') {
+      html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
+        + '<div class="handle"></div>'
+        + '<div class="sh-head"><h2>Temporizador</h2><button class="key mono" data-close="sheet">CERRAR</button></div>'
+        + '<div class="rds" style="align-items:center;padding:16px"><div class="mono" style="font-size:36px;font-weight:500">'+(state.sleepSec>0?fmtTime(state.sleepSec):'00:00')+'</div>'
+        + '<div class="rds-meta mono">'+(state.sleepSec>0?'APAGADO PROGRAMADO EN MARCHA':'SELECCIONA MINUTOS')+'</div></div>'
+        + '<div class="seg-bank" style="grid-template-columns:repeat(5,1fr)">'
+        + [15,30,45,60,90].map(m => '<button class="seg-btn mono '+(state.sleepChoice===m&&state.sleepSec>0?'active':'')+'" data-sleep="'+m+'">'+m+'m</button>').join('')
+        + '</div>'
+        + '<button class="key mono" data-sleep="0">CANCELAR TEMPORIZADOR</button>'
+        + '</div></div>';
+    }
+
+    // Subscreens
+    if (state.screen === 'directory') {
+      const q = state.dirQuery.toLowerCase();
+      const list = DIRECTORY.filter(d => d.name.toLowerCase().includes(q) || d.meta.toLowerCase().includes(q));
+      html += '<div class="subscreen"><div class="topbar"><button class="key mono" data-nav="main">← VOLVER</button><h1 style="font-size:16px">Directorio</h1><span style="width:48px"></span></div>'
+        + '<div class="sub-body">'
+        + (state.assignSlot !== null ? '<div class="row-sub mono" style="color:var(--green)">ASIGNANDO PRESINTONÍA '+(state.assignSlot+1)+'</div>' : '')
+        + '<input class="search-inp mono" placeholder="Buscar emisora (jazz, rne, bbc...)" value="'+state.dirQuery.replace(/"/g,'&quot;')+'" data-act="dirSearch" />'
+        + list.map((d,i) => '<div class="row-card"><div class="row-meta"><div class="row-title">'+d.name+'</div><div class="row-sub mono">'+d.meta+'</div></div>'
+          + '<button class="key mono" data-save-dir="'+i+'">'+(state.assignSlot!==null?'GUARDAR':'+ PRESET')+'</button></div>').join('')
+        + '</div></div>';
+    } else if (state.screen === 'alarm') {
+      const days = ['L','M','X','J','V','S','D'];
+      html += '<div class="subscreen"><div class="topbar"><button class="key mono" data-nav="main">← VOLVER</button><h1 style="font-size:16px">Despertador</h1><button class="key mono '+(state.alarmOn?'on-green':'')+'" data-act="alarmToggle"><span class="pilot '+(state.alarmOn?'green':'')+'"></span>'+(state.alarmOn?'ON':'OFF')+'</button></div>'
+        + '<div class="sub-body">'
+        + '<div class="rds" style="align-items:center;padding:18px;gap:10px">'
+        + '<div class="mono" style="font-size:40px;font-weight:500">'+String(state.alarmH).padStart(2,'0')+':'+String(state.alarmM).padStart(2,'0')+'</div>'
+        + '<div style="display:flex;gap:8px"><button class="key mono" data-alarm="-15">-15m</button><button class="key mono" data-alarm="15">+15m</button><button class="key mono" data-alarm="60">+1h</button></div></div>'
+        + '<div class="seg-bank" style="grid-template-columns:repeat(7,1fr)">'
+        + days.map((d,i) => '<button class="seg-btn mono '+(state.alarmDays[i]?'active':'')+'" data-aday="'+i+'">'+d+'</button>').join('')
+        + '</div>'
+        + '<div class="row-card"><div class="row-meta"><div class="row-title">Emisora</div><div class="row-sub mono">'+(state.presets[state.activePreset]?.name||'RNE Radio 3')+' · '+currentDeviceName()+'</div></div></div>'
+        + '</div></div>';
+    } else if (state.screen === 'settings') {
+      html += '<div class="subscreen"><div class="topbar"><button class="key mono" data-nav="main">← VOLVER</button><h1 style="font-size:16px">Ajustes</h1><span style="width:48px"></span></div>'
+        + '<div class="sub-body">'
+        + '<div class="sec mono" style="padding:2px 0"><span>APARIENCIA</span><hr/></div>'
+        + '<div class="seg-bank" style="grid-template-columns:1fr 1fr">'
+        + '<button class="seg-btn mono '+(state.theme==='dark'?'active':'')+'" data-theme="dark"><span class="pilot '+(state.theme==='dark'?'green':'')+'"></span>OSCURO OLED</button>'
+        + '<button class="seg-btn mono '+(state.theme==='light'?'active':'')+'" data-theme="light"><span class="pilot '+(state.theme==='light'?'green':'')+'"></span>CLARO BRAUN</button></div>'
+        + '<div class="sec mono" style="padding:6px 0 2px"><span>SIMULACIÓN DE AVISOS</span><hr/></div>'
+        + '<div class="row-card"><div class="row-meta"><div class="row-title">Aviso datos móviles</div><div class="row-sub mono">Enciende testigo DATOS en ámbar</div></div>'
+        + '<button class="key mono '+(state.mobileData?'on-amber':'')+'" data-act="mobileData"><span class="pilot '+(state.mobileData?'amber':'')+'"></span>'+(state.mobileData?'ON':'OFF')+'</button></div>'
+        + '<div class="sec mono" style="padding:6px 0 2px"><span>ACERCA DE</span><hr/></div>'
+        + '<div class="row-card"><div class="row-meta"><div class="row-title">SoundTouch Radio</div><div class="row-sub mono">Versión 1.24.1 (47) · Opción A Contorno · Licencia MIT</div></div></div>'
+        + '</div></div>';
+    }
+
+    root.innerHTML = html;
+    bind();
+  }
+
+  function bind(){
+    const root = document.getElementById('app');
+    root.onclick = (e) => {
+      const t = e.target.closest('[data-act],[data-bus],[data-preset],[data-sheet],[data-close],[data-nav],[data-pick-bus],[data-pick-wifi],[data-eqp],[data-sleep],[data-save-dir],[data-alarm],[data-aday],[data-theme]');
+      if (!t) { if (state.menuOpen) { state.menuOpen = false; render(); } return; }
+      if (t.dataset.close === 'sheet' && e.target.closest('[data-stop]')) return;
+
+      if (t.dataset.act === 'power') { state.power = !state.power; state.menuOpen = false; render(); return; }
+      if (t.dataset.act === 'menu') { state.menuOpen = !state.menuOpen; render(); return; }
+      if (t.dataset.act === 'playpause' && state.power) { state.playing = !state.playing; render(); return; }
+      if (t.dataset.act === 'stop' && state.power) { state.playing = false; render(); return; }
+      if (t.dataset.act === 'mute' && state.power) { state.muted = !state.muted; render(); return; }
+      if (t.dataset.act === 'cycleBus') {
+        const order = ['PHONE','BLUETOOTH','WIFI'];
+        state.bus = order[(order.indexOf(state.bus)+1)%3]; render(); return;
+      }
+      if (t.dataset.act === 'scan') { startScan(); return; }
+      if (t.dataset.act === 'toggleEq') { state.eqOn = !state.eqOn; render(); return; }
+      if (t.dataset.act === 'alarmToggle') { state.alarmOn = !state.alarmOn; render(); return; }
+      if (t.dataset.act === 'mobileData') { state.mobileData = !state.mobileData; render(); return; }
+
+      if (t.dataset.bus) { state.bus = t.dataset.bus; render(); return; }
+      if (t.dataset.preset !== undefined) { tunePreset(Number(t.dataset.preset)); return; }
+      if (t.dataset.sheet) { state.sheet = t.dataset.sheet; state.menuOpen = false; render(); return; }
+      if (t.dataset.close === 'sheet') { state.sheet = null; render(); return; }
+      if (t.dataset.nav) { state.screen = t.dataset.nav; state.menuOpen = false; if (state.screen==='main') state.assignSlot = null; render(); return; }
+      if (t.dataset.pickBus) { state.bus = t.dataset.pickBus; state.sheet = null; render(); return; }
+      if (t.dataset.pickWifi !== undefined) { state.bus = 'WIFI'; state.selectedWifi = Number(t.dataset.pickWifi); state.sheet = null; render(); return; }
+      if (t.dataset.eqp) {
+        const k = t.dataset.eqp;
+        state.eqProfile = k; state.eqOn = true; state.eqBands = EQ_PRESETS[k].slice(); render(); return;
+      }
+      if (t.dataset.sleep !== undefined) {
+        const m = Number(t.dataset.sleep);
+        state.sleepChoice = m; state.sleepSec = m * 60; render(); return;
+      }
+      if (t.dataset.saveDir !== undefined) {
+        const q = state.dirQuery.toLowerCase();
+        const list = DIRECTORY.filter(d => d.name.toLowerCase().includes(q) || d.meta.toLowerCase().includes(q));
+        const picked = list[Number(t.dataset.saveDir)];
+        if (picked) {
+          const slot = state.assignSlot !== null ? state.assignSlot : state.presets.findIndex(x => !x);
+          const idx = slot >= 0 ? slot : 9;
+          state.presets[idx] = { name: picked.name, meta: picked.meta.split('·')[1]?.trim() || picked.meta };
+          state.activePreset = idx; state.playing = true; state.power = true;
+          state.assignSlot = null; state.screen = 'main'; render();
+        }
+        return;
+      }
+      if (t.dataset.alarm !== undefined) {
+        const delta = Number(t.dataset.alarm);
+        let mins = (state.alarmH*60 + state.alarmM + delta + 1440) % 1440;
+        state.alarmH = Math.floor(mins/60); state.alarmM = mins%60; render(); return;
+      }
+      if (t.dataset.aday !== undefined) {
+        const i = Number(t.dataset.aday); state.alarmDays[i] = !state.alarmDays[i]; render(); return;
+      }
+      if (t.dataset.theme) { state.theme = t.dataset.theme; render(); return; }
+    };
+
+    const volEl = root.querySelector('[data-act="vol"]');
+    if (volEl) {
+      volEl.oninput = (e) => {
+        state.volume = Number(e.target.value);
+        if (state.muted) state.muted = false;
+        render();
+      };
+    }
+    root.querySelectorAll('[data-eqb]').forEach(el => {
+      el.oninput = (e) => {
+        state.eqBands[Number(el.dataset.eqb)] = Number(e.target.value);
+        state.eqProfile = '';
+        render();
+      };
+    });
+    const srch = root.querySelector('[data-act="dirSearch"]');
+    if (srch) {
+      srch.focus();
+      srch.setSelectionRange(srch.value.length, srch.value.length);
+      srch.oninput = (e) => { state.dirQuery = e.target.value; render(); };
+    }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
