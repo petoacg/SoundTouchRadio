@@ -84,7 +84,7 @@
     .status { display: flex; }
   }
   .topbar {
-    height: 52px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    height: 54px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
   }
   .topbar h1 { margin: 0; font-size: 22px; font-weight: 400; letter-spacing: -0.01em; }
   .top-actions { display: flex; align-items: center; gap: 6px; position: relative; }
@@ -95,8 +95,9 @@
     font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
     transition: transform 90ms ease, border-color 140ms ease, opacity 140ms ease;
   }
+  .key.pwr { height: 36px; padding: 0 12px; gap: 8px; }
   .key:active:not(:disabled) { transform: scale(0.97); }
-  .key:disabled { opacity: 0.42; cursor: not-allowed; border-color: var(--hair); color: var(--dim); }
+  .key:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--hair); color: var(--dim); }
   .key.on-green {
     border-color: rgba(var(--green-rgb), var(--contour-a));
     box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), var(--contour-in));
@@ -115,8 +116,8 @@
   .pilot.amber { background: var(--amber); border-color: var(--amber); }
   .pilot.ivory { background: var(--ivory); border-color: var(--ivory); }
   .icon-btn {
-    width: 32px; height: 34px; border: none; background: transparent; color: var(--ink);
-    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px; font-size: 19px;
+    width: 32px; height: 36px; border: none; background: transparent; color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px;
   }
   .deck { padding: 2px 16px 8px; display: flex; gap: 10px; flex-shrink: 0; }
   .bus-box {
@@ -152,9 +153,9 @@
   .sec hr { flex: 1; border: none; border-top: 1px solid var(--hair); margin: 0; }
   .plus-btn {
     width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--outline); background: transparent;
-    color: var(--ink); font-size: 17px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   }
-  .presets { padding: 2px 12px 10px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 2px; }
+  .presets { padding: 2px 10px 10px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 2px; }
   .preset { border: none; background: transparent; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer; color: var(--ink); }
   .preset:active .p-disc { transform: scale(0.95); }
   .p-wrap { position: relative; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
@@ -165,11 +166,11 @@
   }
   .p-disc.filled { background: var(--preset); color: var(--preset-ink); }
   .p-lbl {
-    margin-top: 4px; font-size: 11px; line-height: 1.18; text-align: center;
-    min-height: 26px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    margin-top: 4px; font-size: 11.5px; line-height: 1.22; text-align: center;
+    max-width: 64px; min-height: 28px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   }
   .st-list { padding: 0 16px 12px; }
-  .st-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  .st-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
   .st-main { flex: 1; min-width: 0; border: none; background: transparent; padding: 0; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--ink); cursor: pointer; }
   .st-dot-slot { width: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .st-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--green); }
@@ -200,7 +201,7 @@
   .tr-pair { display: flex; gap: 6px; flex-shrink: 0; }
   .tr-btn {
     width: 42px; height: 42px; border-radius: 99px; background: transparent; border: 1px solid var(--outline);
-    color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11px;
+    color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .tr-btn:active:not(:disabled) { transform: scale(0.95); }
   .tr-btn:disabled { border-color: rgba(62,64,68,0.65); color: var(--dim); cursor: not-allowed; }
@@ -208,10 +209,10 @@
     border-color: rgba(var(--green-rgb), 0.6);
     background: radial-gradient(circle, rgba(var(--green-rgb), 0.12) 0%, transparent 72%);
   }
-  .vol-row { display: flex; align-items: center; gap: 12px; padding-top: 2px; }
-  .vol-col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-  .leds { display: flex; gap: 4px; }
-  .leds span { flex: 1; height: 5px; border-radius: 1px; background: var(--notch); }
+  .vol-row { display: flex; align-items: center; gap: 14px; padding-top: 2px; }
+  .vol-col { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 0 2px; }
+  .leds { display: flex; justify-content: space-between; align-items: center; }
+  .leds span { width: 5.5px; height: 5.5px; border-radius: 1px; background: var(--notch); flex-shrink: 0; }
   .fader-box { position: relative; height: 20px; display: flex; align-items: center; }
   .fader-rail { width: 100%; height: 2px; background: var(--hair); }
   .fader-fill { position: absolute; left: 0; height: 2px; background: var(--green); }
@@ -295,6 +296,15 @@
 </div>
 <script>
 (function(){
+  const SVG_POWER = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>';
+  const SVG_DOTS = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>';
+  const SVG_PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  const SVG_BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+  const SVG_PLAYPAUSE = '<svg width="20" height="14" viewBox="0 0 24 16" fill="currentColor"><polygon points="2,2 11,8 2,14"/><rect x="13.5" y="2.2" width="2.8" height="11.6" rx="0.5"/><rect x="18.2" y="2.2" width="2.8" height="11.6" rx="0.5"/></svg>';
+  const SVG_STOP = '<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="1" y="1" width="10" height="10" rx="1"/></svg>';
+  const SVG_CHEV_UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
+  const SVG_CHEV_DN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+
   const DIRECTORY = [
     { name: 'Onda Cero', meta: 'ES · AAC · 128 kbps' },
     { name: 'RNE', meta: 'ES · MP3 · 128 kbps' },
@@ -364,8 +374,8 @@
     alarmDays: [true,true,true,true,true,false,false]
   };
 
-  function volToFrac(v){ return Math.pow(Math.max(0,Math.min(100,v))/100, 0.7); }
-  function fracToVol(f){ return Math.round(Math.pow(Math.max(0,Math.min(1,f)), 1/0.7)*100); }
+  function volToFrac(v){ return Math.sqrt(Math.max(0,Math.min(100,v))/100); }
+  function fracToVol(f){ const c = Math.max(0,Math.min(1,f)); return Math.round(c*c*100); }
 
   setInterval(() => {
     if (state.sleepSec > 0) {
@@ -426,6 +436,7 @@
     const st = state.presets[state.activePreset] || { name: 'Sin emisora', meta: '—' };
     const isPlaying = state.power && state.playing;
     const eqAvail = state.power && state.bus !== 'WIFI';
+    const sleepAvail = isPlaying || state.sleepSec > 0;
     const eqMod = state.eqProfile !== 'NEUTRO' || state.eqBands.some(b => b !== 0);
     const busPct = state.bus === 'PHONE' ? '15%' : state.bus === 'BLUETOOTH' ? '50%' : '85%';
     const vFrac = volToFrac(state.volume);
@@ -439,17 +450,25 @@
         let bg = 'var(--notch)', op = '1';
         if (state.power && !state.muted && lvl < litDots) {
           bg = isPlaying ? 'var(--green)' : 'var(--muted)';
-          if (!isPlaying) op = '0.65';
+          if (!isPlaying) op = '0.68';
         }
         grilleHtml += '<i style="background:'+bg+';opacity:'+op+'"></i>';
       }
     }
 
-    const litLeds = isPlaying && !state.muted ? Math.round(vFrac*20) : 0;
+    const litLeds = state.power && !state.muted ? Math.round(vFrac*20) : 0;
     let ledsHtml = '';
     for(let i=0;i<20;i++){
-      const bg = i < litLeds ? (i >= 16 ? 'var(--amber)' : 'var(--green)') : 'var(--notch)';
-      ledsHtml += '<span style="background:'+bg+'"></span>';
+      let bg = 'var(--notch)', op = '1';
+      if (i < litLeds) {
+        if (isPlaying) {
+          bg = i >= 16 ? 'var(--amber)' : 'var(--green)';
+        } else {
+          bg = 'var(--muted)';
+          op = '0.62';
+        }
+      }
+      ledsHtml += '<span style="background:'+bg+';opacity:'+op+'"></span>';
     }
 
     const ticks = [0,10,20,30,40,50,60,70,80,90,100];
@@ -469,9 +488,9 @@
       + '<div class="topbar">'
       + '<h1>Radio</h1>'
       + '<div class="top-actions">'
-      + '<button class="key mono '+(state.power?'on-green':'')+'" data-act="power" title="Encender/Apagar">'
-      + '<span class="pilot '+(state.power?'green':'ivory')+'"></span>⏻</button>'
-      + '<button class="icon-btn" data-act="menu" title="Más opciones">⋮</button>'
+      + '<button class="key pwr mono '+(state.power?'on-green':'')+'" data-act="power" aria-label="Encender o apagar">'
+      + '<span class="pilot '+(state.power?'green':'ivory')+'" style="width:6px;height:6px"></span>'+SVG_POWER+'</button>'
+      + '<button class="icon-btn" data-act="menu" aria-label="Más opciones">'+SVG_DOTS+'</button>'
       + (state.menuOpen ? '<div class="menu">'
         + '<button data-nav="directory"><span>Directorio de emisoras</span><span class="mono" style="font-size:10px;color:var(--muted)">›</span></button>'
         + '<button data-nav="alarm"><span>Despertador</span><span class="mono" style="font-size:10px;color:'+(state.alarmOn?'var(--green)':'var(--muted)')+'">'+(state.alarmOn?String(state.alarmH).padStart(2,'0')+':'+String(state.alarmM).padStart(2,'0'):'OFF')+'</span></button>'
@@ -511,7 +530,7 @@
         }).join('')
       + '</div>'
 
-      + '<div class="sec mono '+(state.power?'':'dimmed')+'"><span>EMISORAS</span><hr/><button class="plus-btn" data-nav="directory">+</button></div>'
+      + '<div class="sec mono '+(state.power?'':'dimmed')+'"><span>EMISORAS</span><hr/><button class="plus-btn" data-nav="directory" aria-label="Añadir emisora">'+SVG_PLUS+'</button></div>'
       + '<div class="st-list '+(state.power?'':'dimmed')+'">'
       + state.presets.map((p, i) => {
           const cur = isPlaying && state.activePreset === i;
@@ -521,7 +540,7 @@
             + '<span class="st-num mono">'+(i+1)+'</span>'
             + '<div style="min-width:0;flex:1;padding-left:4px"><div class="st-title">'+p.name+'</div><div class="st-meta mono">'+p.meta+'</div></div>'
             + '</button>'
-            + '<button class="icon-btn" data-edit-slot="'+i+'" title="Cambiar emisora">⋮</button></div>';
+            + '<button class="icon-btn" data-edit-slot="'+i+'" aria-label="Cambiar emisora">'+SVG_DOTS+'</button></div>';
         }).join('')
       + '</div></div>'
 
@@ -537,8 +556,8 @@
       + '<span class="'+(state.power&&state.mobileData?'lit-a':'')+'"><i class="pilot solid '+(state.power&&state.mobileData?'amber':'')+'"></i>DATOS</span>'
       + '</div></div>'
       + '<div class="tr-pair">'
-      + '<button class="tr-btn '+(isPlaying?'playing':'')+'" data-act="playpause" '+(state.power?'':'disabled')+'>▶❚❚</button>'
-      + '<button class="tr-btn" data-act="stop" '+(isPlaying?'':'disabled')+'>■</button>'
+      + '<button class="tr-btn '+(isPlaying?'playing':'')+'" data-act="playpause" aria-label="Reproducir o pausar" '+(state.power?'':'disabled')+'>'+SVG_PLAYPAUSE+'</button>'
+      + '<button class="tr-btn" data-act="stop" aria-label="Detener" '+(isPlaying?'':'disabled')+'>'+SVG_STOP+'</button>'
       + '</div></div>'
 
       + '<div class="vol-row">'
@@ -557,7 +576,7 @@
 
       + '<div class="np-keys">'
       + '<button class="key mono '+(state.power&&state.muted?'on-amber':'')+'" data-act="mute" '+(state.power?'':'disabled')+'><span class="pilot '+(state.power&&state.muted?'amber':(state.power?'':'dim'))+'"></span>MUTE</button>'
-      + '<button class="key mono '+(state.power&&state.sleepSec>0?'on-green':'')+'" data-sheet="sleep" '+(state.power?'':'disabled')+'><span class="pilot '+(state.power&&state.sleepSec>0?'green':(state.power?'':'dim'))+'"></span>'+(state.sleepSec>0?fmtTime(state.sleepSec):'SLEEP')+'</button>'
+      + '<button class="key mono '+(state.power&&state.sleepSec>0?'on-green':'')+'" data-sheet="sleep" '+(sleepAvail?'':'disabled')+'><span class="pilot '+(state.power&&state.sleepSec>0?'green':(sleepAvail?'':'dim'))+'"></span>'+(state.sleepSec>0?fmtTime(state.sleepSec):'SLEEP')+'</button>'
       + '<button class="key mono '+(eqAvail&&eqMod?'on-green':'')+'" data-sheet="eq" '+(eqAvail?'':'disabled')+'><span class="pilot '+(eqAvail&&eqMod?'green':(eqAvail?'':'dim'))+'"></span>EQ</button>'
       + '</div></div>';
 
@@ -595,7 +614,7 @@
         + '</div>'
         + '<button class="eq-acc '+(state.eqFineOpen?'open':'')+'" data-act="toggleFine">'
         + '<span style="display:inline-flex;align-items:center;gap:10px"><span class="pilot '+(state.eqFineOpen?'green':'')+'"></span>Ajuste fino</span>'
-        + '<span>'+(state.eqFineOpen?'▲':'▼')+'</span></button>'
+        + '<span>'+(state.eqFineOpen?SVG_CHEV_UP:SVG_CHEV_DN)+'</span></button>'
         + (state.eqFineOpen ? '<div class="eq-grid">'
           + state.eqBands.map((v,i) => {
               const pct = ((v+12)/24)*100;
@@ -625,7 +644,7 @@
     if (state.screen === 'directory') {
       const q = state.dirQuery.toLowerCase();
       const list = DIRECTORY.filter(d => d.name.toLowerCase().includes(q) || d.meta.toLowerCase().includes(q));
-      html += '<div class="subscreen"><div class="sub-top"><button class="icon-btn" data-nav="main">←</button><h2>Directorio</h2></div>'
+      html += '<div class="subscreen"><div class="sub-top"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Directorio</h2></div>'
         + '<div class="sub-body" style="gap:10px">'
         + (state.assignSlot !== null ? '<div class="mono" style="font-size:10.5px;color:var(--green)">ASIGNANDO PRESET '+(state.assignSlot+1)+'</div>' : '')
         + '<input class="search-inp mono" placeholder="Buscar emisora (rne, nts, jazz...)" value="'+state.dirQuery.replace(/"/g,'&quot;')+'" data-act="dirSearch" />'
@@ -634,7 +653,7 @@
         + '</div></div>';
     } else if (state.screen === 'alarm') {
       const days = ['L','M','X','J','V','S','D'];
-      html += '<div class="subscreen"><div class="sub-top" style="justify-content:space-between"><div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" data-nav="main">←</button><h2>Despertador</h2></div><button class="key mono '+(state.alarmOn?'on-green':'')+'" data-act="alarmToggle"><span class="pilot '+(state.alarmOn?'green':'')+'"></span>'+(state.alarmOn?'ON':'OFF')+'</button></div>'
+      html += '<div class="subscreen"><div class="sub-top" style="justify-content:space-between"><div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Despertador</h2></div><button class="key mono '+(state.alarmOn?'on-green':'')+'" data-act="alarmToggle"><span class="pilot '+(state.alarmOn?'green':'')+'"></span>'+(state.alarmOn?'ON':'OFF')+'</button></div>'
         + '<div class="sub-body">'
         + '<div class="rds" style="align-items:center;padding:20px;gap:12px">'
         + '<div class="mono" style="font-size:44px;font-weight:500">'+String(state.alarmH).padStart(2,'0')+':'+String(state.alarmM).padStart(2,'0')+'</div>'
@@ -645,7 +664,7 @@
         + '<div class="mono" style="font-size:12px;color:var(--muted)">'+st.name+' · '+currentDeviceName()+'</div>'
         + '</div></div>';
     } else if (state.screen === 'settings') {
-      html += '<div class="subscreen"><div class="sub-top"><button class="icon-btn" data-nav="main">←</button><h2>Ajustes</h2></div>'
+      html += '<div class="subscreen"><div class="sub-top"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Ajustes</h2></div>'
         + '<div class="sub-body">'
         + '<section><div class="sec mono" style="padding:0 0 8px"><span>APARIENCIA</span><hr/></div>'
         + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
@@ -693,6 +712,7 @@
       if (t.dataset.editSlot !== undefined) { state.assignSlot = Number(t.dataset.editSlot); state.screen = 'directory'; render(); return; }
       if (t.dataset.sheet) {
         if (t.dataset.sheet === 'eq' && (!state.power || state.bus === 'WIFI')) return;
+        if (t.dataset.sheet === 'sleep' && (!(state.power && state.playing) && state.sleepSec === 0)) return;
         state.sheet = t.dataset.sheet; state.menuOpen = false; render(); return;
       }
       if (t.dataset.close === 'sheet') { state.sheet = null; render(); return; }
