@@ -165,29 +165,36 @@
   .bus-box {
     flex: 0.47; min-width: 0; height: 52px; border-radius: 4px; background: var(--low);
     border: 1px solid rgba(69,71,74,0.65); padding: 5px 8px; display: flex; flex-direction: column; justify-content: space-between;
+    touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
   }
+  .bus-box.dragging { cursor: grabbing; }
   .light .bus-box { border-color: rgba(197,198,196,0.65); }
-  .bus-labels { display: flex; justify-content: space-between; align-items: center; }
+  .bus-labels { display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
   .bus-btn {
-    border: none; background: transparent; padding: 0; cursor: pointer; display: inline-flex;
+    border: none; background: transparent; padding: 0; display: inline-flex;
     align-items: center; gap: 3px; font-size: 8.5px; letter-spacing: 0.05em; color: var(--muted); opacity: 0.72; white-space: nowrap;
   }
   .bus-btn.cur { color: var(--ink); opacity: 1; }
-  .bus-track { position: relative; height: 22px; display: flex; align-items: center; cursor: pointer; }
+  .bus-track { position: relative; height: 22px; display: flex; align-items: center; pointer-events: none; }
   .bus-rail { width: 100%; height: 6px; border-radius: 2px; background: var(--lowest); border: 1px solid var(--hair); }
-  .bus-detent { position: absolute; top: 4px; bottom: 4px; width: 1px; background: var(--outline); opacity: 0.45; }
+  .bus-detent-t { position: absolute; top: 5px; width: 1px; height: 2px; background: var(--outline); opacity: 0.45; }
+  .bus-detent-b { position: absolute; bottom: 5px; width: 1px; height: 2px; background: var(--outline); opacity: 0.45; }
   .bus-cap {
     position: absolute; top: 50%; width: 28px; height: 13px; border-radius: 2px;
     transform: translate(-50%, -50%); background: var(--ink); display: flex; align-items: center; justify-content: center;
-    transition: left 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: height 90ms cubic-bezier(0.23,1,0.32,1);
   }
+  .bus-cap.dragging { height: 15px; }
   .bus-cap span { width: 2px; height: 8px; background: var(--hair); }
   .bus-cap.lit span { background: var(--green); }
+  .bus-cap.off span { background: var(--lowest); }
   .visor-btn {
     flex: 0.53; min-width: 0; height: 52px; border-radius: 4px; background: var(--lowest);
     border: 1px solid rgba(69,71,74,0.8); padding: 0 9px; display: flex; align-items: center; gap: 7px;
     color: var(--ink); cursor: pointer; text-align: left;
+    transition: transform 160ms cubic-bezier(0.23,1,0.32,1), border-color 140ms cubic-bezier(0.23,1,0.32,1);
   }
+  .visor-btn:active { transform: scale(0.985); transition-duration: 100ms; }
   .light .visor-btn { border-color: rgba(197,198,196,0.8); }
   .visor-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
   .scroll-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -277,21 +284,31 @@
   @keyframes grillePulse { from { opacity: 0.72; } to { opacity: 1; } }
   .grille.playing i[data-lit="1"] { animation: grillePulse 1400ms ease-in-out infinite alternate; }
   @media (prefers-reduced-motion: reduce) {
-    .key, .tr-btn, .sw-btn, .pilot, .bus-cap { transition-duration: 0ms !important; }
+    .key, .tr-btn, .sw-btn, .pilot, .bus-cap, .visor-btn, .fader-cap, .v-cap, .scanbar div { transition-duration: 0ms !important; }
     .grille.playing i[data-lit="1"] { animation: none !important; opacity: 1 !important; }
   }
   .vol-row { display: flex; align-items: center; margin-top: 10px; }
   .vol-col { flex: 1; position: relative; height: 56px; display: flex; flex-direction: column; }
   .leds { display: flex; justify-content: space-between; align-items: center; padding-top: 2px; height: 8px; }
   .leds span { width: 6px; height: 6px; border-radius: 1px; background: var(--notch); flex-shrink: 0; }
-  .fader-box { position: relative; height: 22px; margin-top: 3px; display: flex; align-items: center; }
-  .fader-rail { width: 100%; height: 2px; background: var(--hair); }
-  .fader-fill { position: absolute; left: 0; height: 2px; background: var(--green); }
+  .fader-box {
+    position: relative; height: 22px; margin-top: 3px; display: flex; align-items: center;
+    touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize;
+  }
+  .fader-box.disabled { cursor: not-allowed; }
+  .fader-box.dragging { cursor: grabbing; }
+  .fader-rail { width: 100%; height: 2px; background: var(--hair); pointer-events: none; }
+  .fader-fill { position: absolute; left: 0; height: 2px; background: var(--green); pointer-events: none; }
   .fader-cap {
     position: absolute; top: 50%; width: 8px; height: 22px; border-radius: 1.5px;
     transform: translate(-50%, -50%); background: var(--ink); pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    transition: height 90ms cubic-bezier(0.23,1,0.32,1);
   }
-  .fader-range { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+  .fader-cap.dragging { height: 24px; }
+  .fader-cap i { display: block; width: 100%; height: 2px; background: var(--green); }
+  .alarm-fader { position: relative; height: 36px; flex: 1; display: flex; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+  .alarm-tick { position: absolute; bottom: 2px; width: 1px; background: var(--outline); pointer-events: none; }
   .ticks { position: relative; height: 22px; width: 100%; margin-top: 3px; }
   .tick { position: absolute; top: 0; width: 1px; transform: translateX(-50%); background: var(--outline); opacity: 0.55; height: 3px; }
   .tick.maj { height: 6px; opacity: 0.9; }
@@ -361,11 +378,11 @@
   .eq-acc.open { border-color: rgba(var(--green-rgb), var(--contour-a)); }
   .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-top: 6px; text-align: center; }
   .eq-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .v-wrap { position: relative; height: 148px; width: 34px; display: flex; align-items: center; justify-content: center; }
-  .v-rail { width: 2px; height: 100%; background: var(--hair); }
-  .v-cap { position: absolute; left: 50%; width: 20px; height: 8px; border-radius: 1.5px; background: var(--ink); transform: translate(-50%, 50%); pointer-events: none; }
-  .v-tick { position: absolute; right: 1px; height: 1px; background: var(--hair); pointer-events: none; }
-  .v-wrap input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; writing-mode: vertical-lr; direction: rtl; cursor: ns-resize; }
+  .v-wrap { position: relative; height: 160px; width: 42px; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize; }
+  .v-rail { width: 2px; height: 100%; background: var(--notch); pointer-events: none; }
+  .v-cap { position: absolute; left: 50%; width: 22px; height: 8px; border-radius: 1.5px; background: var(--ink); transform: translate(-50%, 50%); pointer-events: none; transition: height 90ms cubic-bezier(0.23,1,0.32,1); }
+  .v-cap.dragging { height: 9px; }
+  .v-tick { position: absolute; right: 2px; height: 1px; background: var(--outline); pointer-events: none; }
   .prose { margin: 0; font-size: 13.5px; line-height: 1.52; color: var(--muted); }
   .field-wrap { position: relative; }
   .field-lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: block; }
@@ -383,7 +400,7 @@
   .kv-k { width: 96px; flex-shrink: 0; color: var(--muted); }
   .kv-v { flex: 1; min-width: 0; word-break: break-all; color: var(--ink); }
   .scanbar { height: 3px; background: var(--lowest); border-radius: 2px; overflow: hidden; }
-  .scanbar div { height: 100%; background: var(--green); transition: width 120ms linear; }
+  .scanbar div { height: 100%; background: var(--green); transition: width 180ms cubic-bezier(0.23,1,0.32,1); }
   .dialog-bg {
     position: absolute; inset: 0; z-index: 50; background: rgba(0,0,0,0.68);
     display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -606,7 +623,9 @@
     const eqAvail = state.power && state.bus !== 'WIFI';
     const sleepAvail = isPlaying || state.sleepSec > 0;
     const eqMod = state.eqProfile !== 'NEUTRO' || state.eqBands.some(b => b !== 0);
-    const busPct = state.bus === 'PHONE' ? '15%' : state.bus === 'BLUETOOTH' ? '50%' : '85%';
+    const BUS_ORDER = ['PHONE','BLUETOOTH','WIFI'];
+    const busIdx = Math.max(0, BUS_ORDER.indexOf(state.bus));
+    const busFrac = busIdx / 2;
     const vFrac = volToFrac(state.volume);
     const vPct = (vFrac*100).toFixed(2) + '%';
 
@@ -669,18 +688,23 @@
       + '</div></div>'
 
       + '<div class="deck">'
-      + '<div class="bus-box">'
+      + '<div class="bus-box" data-bus-box="1">'
       + '<div class="bus-labels mono">'
-      + ['PHONE','BLUETOOTH','WIFI'].map(b => {
+      + ['PHONE','BLUETOOTH','WIFI'].map((b,bi) => {
           const lbl = b==='PHONE'?'MÓVIL':b==='BLUETOOTH'?'BT':'WI-FI';
           const cur = state.bus === b;
-          return '<button class="bus-btn mono '+(cur&&state.power?'cur':'')+'" data-bus="'+b+'"><span class="pilot '+(cur&&state.power?'green':(state.power?'':'dim'))+'"></span>'+lbl+'</button>';
+          return '<span class="bus-btn mono '+(cur&&state.power?'cur':'')+'" data-bus-lbl="'+bi+'"><span class="pilot '+(cur&&state.power?'green':(state.power?'':'dim'))+'"></span>'+lbl+'</span>';
         }).join('')
       + '</div>'
-      + '<div class="bus-track" data-act="cycleBus">'
+      + '<div class="bus-track">'
       + '<div class="bus-rail"></div>'
-      + '<span class="bus-detent" style="left:15%"></span><span class="bus-detent" style="left:50%"></span><span class="bus-detent" style="left:85%"></span>'
-      + '<div class="bus-cap '+(isPlaying?'lit':'')+'" style="left:'+busPct+'"><span></span></div>'
+      + [0,1,2].map(d => {
+          const op = d===busIdx ? '0.9' : '0.45';
+          const l = 'calc(16px + '+(d/2)+' * (100% - 32px))';
+          return '<span class="bus-detent-t" data-bus-dt="'+d+'" style="left:'+l+';opacity:'+op+'"></span>'
+            + '<span class="bus-detent-b" data-bus-db="'+d+'" style="left:'+l+';opacity:'+op+'"></span>';
+        }).join('')
+      + '<div class="bus-cap '+(!state.power?'off':(isPlaying?'lit':''))+'" data-bus-cap="1" style="left:calc(16px + '+busFrac+' * (100% - 32px));background:'+(state.power?'var(--ink)':'var(--outline)')+'"><span></span></div>'
       + '</div></div>'
       + '<button class="visor-btn" data-sheet="output">'
       + '<span class="pilot '+(state.power?'green':'')+'" style="width:6px;height:6px"></span>'
@@ -743,16 +767,15 @@
 
       + '<div class="vol-row">'
       + '<div class="vol-col">'
-      + '<div class="leds">'+ledsHtml+'</div>'
-      + '<div class="fader-box">'
+      + '<div class="leds" data-leds="1">'+ledsHtml+'</div>'
+      + '<div class="fader-box '+(state.power?'':'disabled')+'" data-vol-track="1" role="slider" aria-label="Volumen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+state.volume+'" tabindex="'+(state.power?'0':'-1')+'">'
       + '<div class="fader-rail"></div>'
-      + (isPlaying && !state.muted ? '<div class="fader-fill" style="width:'+vPct+'"></div>' : '')
-      + '<div class="fader-cap" style="left:'+vPct+';background:'+(state.power?'var(--ink)':'var(--outline)')+'"></div>'
-      + '<input class="fader-range" type="range" min="0" max="1000" value="'+Math.round(vFrac*1000)+'" data-act="vol" '+(state.power?'':'disabled')+' />'
+      + '<div class="fader-fill" data-vol-fill="1" style="width:'+vPct+';display:'+(isPlaying&&!state.muted?'block':'none')+'"></div>'
+      + '<div class="fader-cap" data-vol-cap="1" style="left:clamp(4px, '+vPct+', calc(100% - 4px));background:'+(state.power?'var(--ink)':'var(--outline)')+'">'+(isPlaying&&!state.muted?'<i></i>':'')+'</div>'
       + '</div>'
       + '<div class="ticks">'+ticksHtml+'</div>'
       + '</div>'
-      + '<div class="vol-num mono '+(state.power&&!state.muted?'':'dimmed')+'">'+(state.power?state.volume:'—')+'</div>'
+      + '<div class="vol-num mono '+(state.power&&!state.muted?'':'dimmed')+'" data-vol-num="1">'+(state.power?state.volume:'—')+'</div>'
       + '</div>'
 
       + '<div class="np-keys">'
@@ -848,10 +871,12 @@
           + state.eqBands.map((v,i) => {
               const pct = ((v+12)/24)*100;
               let tks='';
-              for(let t=0;t<=8;t++) tks += '<span class="v-tick" style="top:'+((t/8)*100)+'%;width:'+(t===4?7:4)+'px"></span>';
-              return '<div class="eq-col mono"><span style="font-size:11.5px;color:var(--muted)">'+(v>0?'+'+v:v)+' dB</span>'
-                + '<div class="v-wrap">'+tks+'<div class="v-rail"></div><div class="v-cap" style="bottom:'+pct+'%"></div>'
-                + '<input type="range" min="-12" max="12" value="'+v+'" data-eqb="'+i+'" /></div>'
+              for(let t=0;t<=6;t++) {
+                const maj = t===0 || t===3 || t===6;
+                tks += '<span class="v-tick" style="top:'+((t/6)*100)+'%;width:'+(maj?7:4)+'px;opacity:'+(maj?0.9:0.55)+'"></span>';
+              }
+              return '<div class="eq-col mono"><span data-eq-lbl="'+i+'" style="font-size:11.5px;color:var(--muted)">'+(v>0?'+'+v:v)+' dB</span>'
+                + '<div class="v-wrap" data-eqb="'+i+'" role="slider" aria-label="'+BAND_LABELS[i]+'" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="'+v+'">'+tks+'<div class="v-rail"></div><div class="v-cap" data-eq-cap="'+i+'" style="bottom:'+pct+'%"></div></div>'
                 + '<span style="font-size:10px;color:var(--muted)">'+BAND_LABELS[i]+'</span></div>';
             }).join('')
           + '</div>' : '')
@@ -962,10 +987,16 @@
           }).join('') + '</div>'
         + '<div class="sec mono" style="padding:4px 0 0"><span>VOLUMEN AL DESPERTAR</span><hr/></div>'
         + '<div style="display:flex;align-items:center;gap:12px">'
-        + '<div class="fader-box" style="flex:1"><div class="fader-rail"></div><div class="fader-fill" style="width:'+((vol/60)*100)+'%"></div>'
-        + '<div class="fader-cap" style="left:'+((vol/60)*100)+'%"></div>'
-        + '<input class="fader-range" type="range" min="1" max="60" value="'+vol+'" data-act="alarmVol" /></div>'
-        + '<span class="mono" style="width:28px;text-align:right;font-size:14px;color:var(--muted)">'+vol+'</span></div>'
+        + '<div class="alarm-fader" data-alarm-vol="1" role="slider" aria-label="Volumen al despertar" aria-valuemin="1" aria-valuemax="60" aria-valuenow="'+vol+'">'
+        + '<div class="fader-rail" style="background:var(--notch)"></div>'
+        + '<div class="fader-fill" data-av-fill="1" style="width:'+(((vol-1)/59)*100)+'%"></div>'
+        + [0,1,2,3,4,5,6].map(t => {
+            const maj = t===0||t===3||t===6;
+            return '<span class="alarm-tick" style="left:'+((t/6)*100)+'%;height:'+(maj?6:3)+'px;opacity:'+(maj?0.9:0.55)+'"></span>';
+          }).join('')
+        + '<div class="fader-cap" data-av-cap="1" style="left:'+(((vol-1)/59)*100)+'%"><i></i></div>'
+        + '</div>'
+        + '<span class="mono" data-av-num="1" style="width:28px;text-align:right;font-size:14px;color:var(--muted)">'+vol+'</span></div>'
         + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'
         + '<div><div style="font-size:14.5px">Subir el volumen poco a poco</div><div style="font-size:12.5px;color:var(--muted)">Empieza bajo y llega al elegido en un minuto.</div></div>'
         + swHtml(fade, 'alarmFade') + '</div>'
@@ -1131,7 +1162,6 @@
       if (act === 'playpause' && state.power) { state.playing = !state.playing; render(); return; }
       if (act === 'stop' && state.power) { state.playing = false; render(); return; }
       if (act === 'mute' && state.power) { state.muted = !state.muted; render(); return; }
-      if (act === 'cycleBus') { const o=['PHONE','BLUETOOTH','WIFI']; state.bus=o[(o.indexOf(state.bus)+1)%3]; render(); return; }
       if (act === 'importDemo') { state.menuOpen=false; state.sheet=null; toast('En la app Android abre el selector de archivos JSON / M3U / PLS.'); return; }
       if (act === 'exportJson') { state.menuOpen=false; toast('Emisoras exportadas (emisoras.json).'); return; }
       if (act === 'exportM3u') { state.menuOpen=false; toast('Emisoras exportadas (emisoras.m3u).'); return; }
@@ -1287,12 +1317,233 @@
       if (t.dataset.vstep !== undefined) { state.volumeStep=Number(t.dataset.vstep); render(); return; }
     };
 
-    const volEl = root.querySelector('[data-act="vol"]');
-    if (volEl) volEl.oninput = (e) => { state.volume = fracToVol(Number(e.target.value)/1000); if (state.muted) state.muted=false; render(); };
-    const aVolEl = root.querySelector('[data-act="alarmVol"]');
-    if (aVolEl) aVolEl.oninput = (e) => { if (state.alarmTab===1) state.onceVol=Number(e.target.value); else state.alarmVol=Number(e.target.value); render(); };
+    const springRefs = window.__stSprings || (window.__stSprings = {});
+    const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stopSpring = (key) => { if (springRefs[key]) { cancelAnimationFrame(springRefs[key]); springRefs[key] = null; } };
+    const animateSpring = (key, from, to, onUpdate, onDone) => {
+      stopSpring(key);
+      if (reducedMotion()) { onUpdate(to); if (onDone) onDone(); return; }
+      let x = from, v = 0, last = performance.now();
+      const k = 600, c = 2 * 0.88 * Math.sqrt(k);
+      const step = (now) => {
+        const dt = Math.min(0.032, (now - last) / 1000); last = now;
+        const sub = Math.max(1, Math.ceil(dt / 0.008)); const h = dt / sub;
+        for (let i = 0; i < sub; i++) { const a = -k * (x - to) - c * v; v += a * h; x += v * h; }
+        if (Math.abs(x - to) < 0.0006 && Math.abs(v) < 0.002) { springRefs[key] = null; onUpdate(to); if (onDone) onDone(); return; }
+        onUpdate(x);
+        springRefs[key] = requestAnimationFrame(step);
+      };
+      springRefs[key] = requestAnimationFrame(step);
+    };
+
+    const busOrder = ['PHONE','BLUETOOTH','WIFI'];
+    const busBox = root.querySelector('[data-bus-box]');
+    if (busBox) {
+      const paintBus = (pos) => {
+        const cp = Math.max(0, Math.min(1, pos));
+        const vi = Math.min(2, Math.max(0, Math.round(cp * 2)));
+        const cap = busBox.querySelector('[data-bus-cap]');
+        if (cap) cap.style.left = 'calc(16px + ' + cp + ' * (100% - 32px))';
+        busBox.querySelectorAll('[data-bus-lbl]').forEach(el => {
+          const isCur = Number(el.dataset.busLbl) === vi;
+          el.classList.toggle('cur', isCur && state.power);
+          const p = el.querySelector('.pilot');
+          if (p) { p.className = 'pilot ' + (isCur && state.power ? 'green' : (state.power ? '' : 'dim')); }
+        });
+        [0,1,2].forEach(d => {
+          const op = d === vi ? '0.9' : '0.45';
+          const dt = busBox.querySelector('[data-bus-dt="'+d+'"]');
+          const db = busBox.querySelector('[data-bus-db="'+d+'"]');
+          if (dt) dt.style.opacity = op;
+          if (db) db.style.opacity = op;
+        });
+      };
+      let bDrag = null;
+      busBox.onpointerdown = (e) => {
+        stopSpring('bus');
+        const rect = busBox.getBoundingClientRect();
+        const outerPad = 24;
+        const travel = Math.max(1, rect.width - 2 * outerPad);
+        const startIdx = Math.max(0, busOrder.indexOf(state.bus));
+        const startFrac = startIdx / 2;
+        const capX = outerPad + startFrac * travel;
+        const localX = e.clientX - rect.left;
+        if (Math.abs(localX - capX) > 24) {
+          const tapFrac = Math.max(0, Math.min(1, (localX - outerPad) / travel));
+          const detent = Math.min(2, Math.max(0, Math.round(tapFrac * 2)));
+          if (detent !== startIdx) {
+            state.bus = busOrder[detent];
+            animateSpring('bus', startFrac, detent / 2, paintBus, () => render());
+          }
+          return;
+        }
+        busBox.setPointerCapture(e.pointerId);
+        busBox.classList.add('dragging');
+        const cap = busBox.querySelector('[data-bus-cap]'); if (cap) cap.classList.add('dragging');
+        bDrag = { id: e.pointerId, startIdx, downX: localX, outerPad, travel, dragPos: startFrac, samples: [{ t: e.timeStamp, x: localX }] };
+      };
+      busBox.onpointermove = (e) => {
+        if (!bDrag || bDrag.id !== e.pointerId) return;
+        const rect = busBox.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const nextFrac = Math.max(0, Math.min(1, (localX - bDrag.outerPad) / bDrag.travel));
+        bDrag.dragPos = nextFrac;
+        bDrag.samples.push({ t: e.timeStamp, x: localX });
+        while (bDrag.samples.length > 2 && e.timeStamp - bDrag.samples[0].t > 120) bDrag.samples.shift();
+        paintBus(nextFrac);
+      };
+      const endBus = (e) => {
+        if (!bDrag || (e.pointerId !== undefined && bDrag.id !== e.pointerId)) return;
+        const d = bDrag; bDrag = null;
+        busBox.classList.remove('dragging');
+        const cap = busBox.querySelector('[data-bus-cap]'); if (cap) cap.classList.remove('dragging');
+        const rect = busBox.getBoundingClientRect();
+        const lastX = (e.clientX || (rect.left + d.downX)) - rect.left;
+        const first = d.samples[0], last = d.samples[d.samples.length - 1];
+        const dtSec = Math.max(0.001, (last.t - first.t) / 1000);
+        const vx = (last.x - first.x) / dtSec;
+        const totalDx = lastX - d.downX;
+        const finalDetent = (Math.abs(vx) > 420 && Math.abs(totalDx) > 12)
+          ? Math.min(2, Math.max(0, d.startIdx + (vx > 0 ? 1 : -1)))
+          : Math.min(2, Math.max(0, Math.round(d.dragPos * 2)));
+        state.bus = busOrder[finalDetent];
+        animateSpring('bus', d.dragPos, finalDetent / 2, paintBus, () => render());
+      };
+      busBox.onpointerup = endBus;
+      busBox.onpointercancel = endBus;
+    }
+
+    const volTrack = root.querySelector('[data-vol-track]');
+    if (volTrack) {
+      const paintVol = (pos, vol) => {
+        const cp = Math.max(0, Math.min(1, pos));
+        const pct = (cp * 100).toFixed(2) + '%';
+        const isPlay = state.power && state.playing;
+        const fill = root.querySelector('[data-vol-fill]');
+        if (fill) { fill.style.width = pct; fill.style.display = (isPlay && !state.muted) ? 'block' : 'none'; }
+        const cap = root.querySelector('[data-vol-cap]');
+        if (cap) { cap.style.left = 'clamp(4px, ' + pct + ', calc(100% - 4px))'; cap.innerHTML = (isPlay && !state.muted) ? '<i></i>' : ''; }
+        const vNum = root.querySelector('[data-vol-num]');
+        if (vNum) vNum.textContent = state.power ? String(vol) : '—';
+        volTrack.setAttribute('aria-valuenow', String(vol));
+        const ledsWrap = root.querySelector('[data-leds]');
+        if (ledsWrap) {
+          const lit = state.power && !state.muted ? Math.round(cp * 20) : 0;
+          const spans = ledsWrap.querySelectorAll('span');
+          for (let i = 0; i < spans.length; i++) {
+            let bg = 'var(--notch)', op = '1';
+            if (i < lit) {
+              if (isPlay) bg = i >= 16 ? 'var(--amber)' : 'var(--green)';
+              else { bg = 'var(--muted)'; op = '0.45'; }
+            }
+            spans[i].style.background = bg;
+            spans[i].style.opacity = op;
+          }
+        }
+        const grilleWrap = root.querySelector('.grille');
+        if (grilleWrap) {
+          const litDots = Math.floor((vol / 100) * 36);
+          const dots = grilleWrap.querySelectorAll('i');
+          for (let idx = 0; idx < dots.length; idx++) {
+            const row = Math.floor(idx / 6), col = idx % 6, lvl = (5 - row) * 6 + col;
+            const isLit = state.power && !state.muted && lvl < litDots;
+            if (isLit) {
+              dots[idx].style.background = isPlay ? 'var(--green)' : 'var(--muted)';
+              dots[idx].style.opacity = isPlay ? '1' : '0.44';
+              if (isPlay) dots[idx].setAttribute('data-lit','1'); else dots[idx].removeAttribute('data-lit');
+            } else {
+              dots[idx].style.background = 'var(--notch)';
+              dots[idx].style.opacity = '1';
+              dots[idx].removeAttribute('data-lit');
+            }
+          }
+        }
+      };
+      let vDrag = null;
+      volTrack.onkeydown = (e) => {
+        if (!state.power) return;
+        let next = state.volume;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); next = Math.min(100, state.volume + 1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); next = Math.max(0, state.volume - 1); }
+        else return;
+        const from = volToFrac(state.volume);
+        state.volume = next; state.muted = false;
+        animateSpring('vol', from, volToFrac(next), (p) => paintVol(p, next), () => render());
+      };
+      volTrack.onpointerdown = (e) => {
+        if (!state.power) return;
+        const rect = volTrack.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const startPos = volToFrac(state.volume);
+        const thumbX = startPos * rect.width;
+        // Exact VolumeCurve.grabsThumb: night-safety ±24px grab zone
+        if (Math.abs(localX - thumbX) > 24) return;
+        stopSpring('vol');
+        volTrack.setPointerCapture(e.pointerId);
+        volTrack.classList.add('dragging');
+        const cap = root.querySelector('[data-vol-cap]'); if (cap) cap.classList.add('dragging');
+        vDrag = { id: e.pointerId, downX: localX, width: rect.width, startPos, dragPos: startPos };
+      };
+      volTrack.onpointermove = (e) => {
+        if (!vDrag || vDrag.id !== e.pointerId) return;
+        const rect = volTrack.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const nextPos = vDrag.width > 0 ? Math.max(0, Math.min(1, vDrag.startPos + (localX - vDrag.downX) / vDrag.width)) : vDrag.startPos;
+        vDrag.dragPos = nextPos;
+        const nextVol = fracToVol(nextPos);
+        state.volume = nextVol;
+        if (state.muted) state.muted = false;
+        paintVol(nextPos, nextVol);
+      };
+      const endVol = (e) => {
+        if (!vDrag || (e.pointerId !== undefined && vDrag.id !== e.pointerId)) return;
+        const d = vDrag; vDrag = null;
+        volTrack.classList.remove('dragging');
+        const cap = root.querySelector('[data-vol-cap]'); if (cap) cap.classList.remove('dragging');
+        animateSpring('vol', d.dragPos, volToFrac(state.volume), (p) => paintVol(p, state.volume), () => render());
+      };
+      volTrack.onpointerup = endVol;
+      volTrack.onpointercancel = endVol;
+    }
+
+    const aVol = root.querySelector('[data-alarm-vol]');
+    if (aVol) {
+      let avDrag = null;
+      const applyAv = (clientX) => {
+        const rect = aVol.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const val = Math.max(1, Math.min(60, Math.round(1 + frac * 59)));
+        if (state.alarmTab === 1) state.onceVol = val; else state.alarmVol = val;
+        const pct = (((val - 1) / 59) * 100) + '%';
+        const fill = aVol.querySelector('[data-av-fill]'); if (fill) fill.style.width = pct;
+        const cap = aVol.querySelector('[data-av-cap]'); if (cap) cap.style.left = pct;
+        const num = root.querySelector('[data-av-num]'); if (num) num.textContent = String(val);
+        aVol.setAttribute('aria-valuenow', String(val));
+      };
+      aVol.onpointerdown = (e) => { aVol.setPointerCapture(e.pointerId); avDrag = e.pointerId; const c = aVol.querySelector('[data-av-cap]'); if (c) c.classList.add('dragging'); applyAv(e.clientX); };
+      aVol.onpointermove = (e) => { if (avDrag !== e.pointerId) return; applyAv(e.clientX); };
+      const endAv = (e) => { if (avDrag === null || (e.pointerId !== undefined && avDrag !== e.pointerId)) return; avDrag = null; const c = aVol.querySelector('[data-av-cap]'); if (c) c.classList.remove('dragging'); };
+      aVol.onpointerup = endAv; aVol.onpointercancel = endAv;
+    }
+
     root.querySelectorAll('[data-eqb]').forEach(el => {
-      el.oninput = (e) => { state.eqBands[Number(el.dataset.eqb)]=Number(e.target.value); state.eqCustom=true; state.eqProfile='MÍO'; render(); };
+      const idx = Number(el.dataset.eqb);
+      let eDrag = null;
+      const applyEq = (clientY) => {
+        const rect = el.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+        const val = Math.round(frac * 24) - 12;
+        state.eqBands[idx] = val;
+        state.eqCustom = true;
+        state.eqProfile = 'MÍO';
+        const cap = el.querySelector('[data-eq-cap="'+idx+'"]'); if (cap) cap.style.bottom = (((val + 12) / 24) * 100) + '%';
+        const lbl = root.querySelector('[data-eq-lbl="'+idx+'"]'); if (lbl) lbl.textContent = (val > 0 ? '+' + val : val) + ' dB';
+        el.setAttribute('aria-valuenow', String(val));
+      };
+      el.onpointerdown = (e) => { el.setPointerCapture(e.pointerId); eDrag = e.pointerId; const c = el.querySelector('[data-eq-cap="'+idx+'"]'); if (c) c.classList.add('dragging'); applyEq(e.clientY); };
+      el.onpointermove = (e) => { if (eDrag !== e.pointerId) return; applyEq(e.clientY); };
+      const endEq = (e) => { if (eDrag === null || (e.pointerId !== undefined && eDrag !== e.pointerId)) return; eDrag = null; render(); };
+      el.onpointerup = endEq; el.onpointercancel = endEq;
     });
     const bindInput = (sel, key, refocus) => {
       const el = root.querySelector(sel);
