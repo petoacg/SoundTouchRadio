@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.soundtouchradio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 46
-        versionName = "1.24.0"
+        versionCode = 47
+        versionName = "1.24.1"
     }
 
     signingConfigs {
@@ -48,7 +48,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isReturnDefaultValues = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

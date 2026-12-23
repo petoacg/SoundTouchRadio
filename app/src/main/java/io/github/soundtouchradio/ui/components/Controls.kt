@@ -50,7 +50,6 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.ButtonDefaults
@@ -143,9 +142,10 @@ fun phoneModelName(ctx: android.content.Context): String {
 }
 
 /**
- * Acabado de tecla retroiluminada estilo años 80 (Propuesta B, 1.23.0):
- * plástico ahumado translúcido con foco LED radial localizado detrás del piloto, bisel físico 1 px
- * y borde difuso contenido (sin bloque plano neón ni texto teñido).
+ * Acabado de tecla «Opción A · Contorno» (1.24.1):
+ * interior limpio y transparente (sin relleno plano ni halo radial), piloto nítido, texto siempre en
+ * tinta neutra y contorno fino de 1 dp en [accentColor] (44 % oscuro / 62 % claro) con doble trazo
+ * interior ultrafino (0,5 dp al 12 % / 18 %), animado con inercia óptica LED en todas las pantallas.
  */
 fun Modifier.backlitKeySurface(
     active: Boolean,
@@ -154,56 +154,41 @@ fun Modifier.backlitKeySurface(
     surfaceColor: Color,
     borderIdle: Color,
     borderDisabled: Color,
-    pilotOriginXFraction: Float = 0.16f,
+    @Suppress("UNUSED_PARAMETER") pilotOriginXFraction: Float = 0.16f,
     shape: Shape = KeyShape,
     activeAlpha: Float = if (active) 1f else 0f,
 ): Modifier = this.drawBehind {
     val isCircle = shape == CircleShape
     val cr = if (isCircle) CornerRadius(size.minDimension / 2f) else CornerRadius(4.dp.toPx())
-    val w = size.width
-    val h = size.height
+    val strokePx = 1.dp.toPx()
     if (!enabled) {
-        drawRoundRect(borderDisabled, cornerRadius = cr, style = Stroke(1.dp.toPx()))
+        drawRoundRect(borderDisabled, cornerRadius = cr, style = Stroke(strokePx))
         return@drawBehind
     }
     val glow = activeAlpha.coerceIn(0f, 1f)
     val isLight = surfaceColor.luminance() > 0.5f
-    val idleSurf = if (isLight) 0.78f else 0.55f
-    val activeSurf = if (isLight) 0.96f else 0.92f
-    drawRoundRect(surfaceColor.copy(alpha = idleSurf + (activeSurf - idleSurf) * glow), cornerRadius = cr)
-    if (glow > 0.01f) {
-        val cx = w * pilotOriginXFraction
-        val cy = h * 0.5f
-        val radius = maxOf(w * 0.72f, h * 1.15f)
-        drawRoundRect(
-            brush = Brush.radialGradient(
-                0.0f to accentColor.copy(alpha = (if (isLight) 0.24f else 0.21f) * glow),
-                0.45f to accentColor.copy(alpha = (if (isLight) 0.08f else 0.06f) * glow),
-                1.0f to Color.Transparent,
-                center = Offset(cx, cy),
-                radius = radius,
-            ),
-            cornerRadius = cr,
-        )
-    }
-    if (!isCircle) {
-        val pad = 2.dp.toPx()
-        val topBevelAlpha = if (isLight) 0.55f else 0.05f + 0.04f * glow
-        drawLine(
-            Color.White.copy(alpha = topBevelAlpha),
-            Offset(pad, 1.dp.toPx()), Offset(w - pad, 1.dp.toPx()), strokeWidth = 1f,
-        )
-        drawLine(
-            Color.Black.copy(alpha = if (isLight) 0.14f else 0.38f),
-            Offset(pad, h - 1.dp.toPx()), Offset(w - pad, h - 1.dp.toPx()), strokeWidth = 1f,
-        )
-    }
     val borderCol = lerp(
-        borderIdle.copy(alpha = 0.68f),
-        accentColor.copy(alpha = if (isLight) 0.55f else 0.40f),
+        borderIdle.copy(alpha = 0.72f),
+        accentColor.copy(alpha = if (isLight) 0.62f else 0.44f),
         glow,
     )
-    drawRoundRect(borderCol, cornerRadius = cr, style = Stroke(1.dp.toPx()))
+    drawRoundRect(borderCol, cornerRadius = cr, style = Stroke(strokePx))
+    if (glow > 0.01f) {
+        val inset = strokePx
+        val innerPx = 0.5.dp.toPx()
+        val innerCr = if (isCircle) {
+            CornerRadius(((size.minDimension - inset * 2f) / 2f).coerceAtLeast(0f))
+        } else {
+            CornerRadius((4.dp.toPx() - inset).coerceAtLeast(0f))
+        }
+        drawRoundRect(
+            color = accentColor.copy(alpha = (if (isLight) 0.18f else 0.12f) * glow),
+            topLeft = Offset(inset, inset),
+            size = Size((size.width - inset * 2f).coerceAtLeast(0f), (size.height - inset * 2f).coerceAtLeast(0f)),
+            cornerRadius = innerCr,
+            style = Stroke(innerPx),
+        )
+    }
 }
 
 /** Rótulo serigrafiado: mayúsculas en mono con espaciado de 0,08 em. */
@@ -386,13 +371,24 @@ fun RadioButton(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = 
 @Composable
 fun Disclosure(label: String, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val ledAlpha = rememberLedAlpha(expanded)
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .tactilePressScale(interaction, enabled = true, pressedScale = 0.985f)
             .clip(KeyShape)
-            .border(1.dp, cs.outline, KeyShape)
-            .clickable(role = Role.Button, onClick = onToggle)
+            .backlitKeySurface(
+                active = expanded,
+                activeAlpha = ledAlpha,
+                enabled = true,
+                accentColor = cs.primary,
+                surfaceColor = cs.surfaceContainerLow,
+                borderIdle = cs.outline,
+                borderDisabled = cs.outlineVariant.copy(alpha = 0.55f),
+            )
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onToggle)
             .semantics { stateDescription = if (expanded) io.github.soundtouchradio.ui.Txt.s(io.github.soundtouchradio.R.string.ui_desplegado) else io.github.soundtouchradio.ui.Txt.s(io.github.soundtouchradio.R.string.ui_plegado) }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
