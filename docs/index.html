@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<title>SoundTouch Radio v1.24.1 — Demo Interactiva Braun</title>
-<meta name="description" content="Prueba la radio Braun v1.24.1 directamente en tu móvil sin instalar nada." />
-<meta property="og:title" content="SoundTouch Radio v1.24.1 — Demo Interactiva Braun" />
-<meta property="og:description" content="Réplica interactiva de SoundTouch Radio v1.24.1: arranca apagada, 10 presets reales, salidas Móvil · BT · Wi-Fi, Sonido y Ajustes." />
+<title>SoundTouch Radio v1.24.1 — Demo Interactiva</title>
+<meta name="description" content="Réplica interactiva fiel de SoundTouch Radio v1.24.1 con todas las pantallas y hojas reales." />
+<meta property="og:title" content="SoundTouch Radio v1.24.1 — Demo Interactiva" />
+<meta property="og:description" content="Prueba todas las pantallas reales de SoundTouch Radio v1.24.1 directamente desde el navegador." />
 <style>
   :root {
     --backdrop: #0d0e10;
@@ -26,6 +26,7 @@
     --green-rgb: 139,213,162;
     --amber: #ffb870;
     --amber-rgb: 255,184,112;
+    --error: #f28b82;
     --ivory: #d8d4c8;
     --contour-a: 0.44;
     --contour-in: 0.12;
@@ -47,7 +48,8 @@
     --green-rgb: 31,122,70;
     --amber: #b9640e;
     --amber-rgb: 185,100,14;
-    --ivory: #8c8472;
+    --error: #b3261e;
+    --ivory: #7b786e;
     --contour-a: 0.62;
     --contour-in: 0.18;
   }
@@ -58,7 +60,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow: hidden;
   }
-  .mono { font-family: ui-monospace, "SF Mono", "IBM Plex Mono", Menlo, monospace; }
+  .mono { font-family: ui-monospace, "SF Mono", "IBM Plex Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
   .stage { width: 100%; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .banner { display: none; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #9ea0a4; text-align: center; margin-bottom: 12px; }
   .banner b { color: #8bd5a2; font-weight: 500; }
@@ -94,8 +96,15 @@
     border: 1px solid var(--outline); color: var(--ink); cursor: pointer;
     font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
     transition: transform 90ms ease, border-color 140ms ease, opacity 140ms ease;
+    white-space: nowrap; flex-shrink: 0;
   }
   .key.pwr { height: 36px; padding: 0 12px; gap: 8px; }
+  .key.solid-cta {
+    background: var(--ink); color: var(--chassis); border-color: var(--ink);
+    height: 40px; width: 100%; font-size: 11.5px; letter-spacing: 0.09em;
+  }
+  .key.text-btn { border: none; padding: 0 8px; height: 34px; color: var(--ink); }
+  .key.danger { color: var(--error); border-color: rgba(242,139,130,0.5); }
   .key:active:not(:disabled) { transform: scale(0.97); }
   .key:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--hair); color: var(--dim); }
   .key.on-green {
@@ -115,9 +124,30 @@
   .pilot.green { background: var(--green); border-color: var(--green); }
   .pilot.amber { background: var(--amber); border-color: var(--amber); }
   .pilot.ivory { background: var(--ivory); border-color: var(--ivory); }
+  .pilot.err { background: var(--error); border-color: var(--error); }
+  .radio-sq {
+    width: 11px; height: 11px; border-radius: 1.5px; flex-shrink: 0; display: inline-block;
+    background: var(--notch);
+  }
+  .radio-sq.on { background: var(--green); }
+  .sw-btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px;
+    border-radius: 4px; background: var(--panel); border: 1px solid var(--outline);
+    color: var(--ink); cursor: pointer; font-size: 10.5px; letter-spacing: 0.08em; flex-shrink: 0;
+  }
+  .sw-btn.on {
+    border-color: rgba(var(--green-rgb), var(--contour-a));
+    box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), var(--contour-in));
+  }
+  .tag {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 9px; padding: 2px 5px; border-radius: 2px;
+    border: 1px solid var(--hair); color: var(--muted); flex-shrink: 0; letter-spacing: 0.06em;
+  }
+  .tag.green { color: var(--green); border-color: rgba(var(--green-rgb), 0.55); }
   .icon-btn {
-    width: 32px; height: 36px; border: none; background: transparent; color: var(--ink);
-    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px;
+    width: 34px; height: 36px; border: none; background: transparent; color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px; flex-shrink: 0;
   }
   .deck { padding: 2px 16px 8px; display: flex; gap: 10px; flex-shrink: 0; }
   .bus-box {
@@ -145,11 +175,10 @@
     border: 1px solid var(--hair); padding: 0 10px; display: flex; align-items: center; gap: 8px;
     color: var(--ink); cursor: pointer; text-align: left;
   }
-  .visor-tag { font-size: 9px; padding: 2px 6px; border-radius: 2px; border: 1px solid var(--hair); color: var(--muted); flex-shrink: 0; }
   .visor-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
   .scroll-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .sec { padding: 8px 16px 6px; display: flex; align-items: center; gap: 10px; }
-  .sec span { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+  .sec span { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
   .sec hr { flex: 1; border: none; border-top: 1px solid var(--hair); margin: 0; }
   .plus-btn {
     width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--outline); background: transparent;
@@ -165,19 +194,21 @@
     font-size: 15px; font-weight: 500; transition: transform 90ms ease;
   }
   .p-disc.filled { background: var(--preset); color: var(--preset-ink); }
+  .p-disc.empty { border: 1px solid var(--outline); color: var(--muted); }
   .p-lbl {
     margin-top: 4px; font-size: 11.5px; line-height: 1.22; text-align: center;
     max-width: 64px; min-height: 28px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   }
   .st-list { padding: 0 16px 12px; }
-  .st-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
+  .st-row { position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 0; }
   .st-main { flex: 1; min-width: 0; border: none; background: transparent; padding: 0; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--ink); cursor: pointer; }
   .st-dot-slot { width: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .st-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--green); }
-  .st-num { width: 20px; font-size: 13px; color: var(--ink); flex-shrink: 0; }
+  .st-dot.dim { background: var(--notch); }
+  .st-num { width: 20px; font-size: 13px; color: var(--ink); flex-shrink: 0; text-align: right; }
   .st-title { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .st-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  /* Docked bottom console with full molded border */
+  .st-meta { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Docked bottom console with molded border */
   .dock {
     flex-shrink: 0; background: var(--chassis);
     border-top: 1px solid var(--dock-border); border-left: 1px solid var(--dock-border); border-right: 1px solid var(--dock-border);
@@ -229,48 +260,65 @@
   .np-keys { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
   .dimmed { opacity: 0.4; }
   .menu {
-    position: absolute; top: 44px; right: 0; width: 208px; z-index: 30;
-    border-radius: 5px; background: var(--panel); border: 1px solid var(--dock-border);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.45); overflow: hidden;
+    position: absolute; top: 44px; right: 0; width: 204px; z-index: 30;
+    border-radius: 4px; background: var(--panel); border: 1px solid var(--dock-border);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5); overflow: hidden;
   }
   .menu button {
-    width: 100%; padding: 11px 14px; border: none; border-bottom: 1px solid var(--hair);
-    background: transparent; color: var(--ink); text-align: left; font-size: 13.5px; cursor: pointer;
-    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; padding: 11px 14px; border: none; background: transparent; color: var(--ink);
+    text-align: left; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
   }
-  .menu button:last-child { border-bottom: none; }
+  .menu hr { margin: 4px 0; border: none; border-top: 1px solid var(--hair); }
   .overlay {
     position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,0.62);
     display: flex; flex-direction: column; justify-content: flex-end;
   }
   .sheet {
     background: var(--panel); border-top: 1px solid var(--hair); border-radius: 20px 20px 0 0;
-    max-height: 85%; overflow-y: auto; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 14px;
+    max-height: 86%; overflow-y: auto; padding: 12px 20px 26px; display: flex; flex-direction: column; gap: 12px;
   }
   .handle { width: 36px; height: 4px; border-radius: 99px; background: var(--muted); opacity: 0.7; margin: 0 auto 2px; }
-  .sh-head { display: flex; align-items: center; justify-content: space-between; }
+  .sh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .sh-head h2 { margin: 0; font-size: 22px; font-weight: 400; }
+  .sh-sec { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding-top: 4px; }
+  .sh-sec span { font-size: 10.5px; letter-spacing: 0.10em; color: var(--muted); text-transform: uppercase; }
+  .sh-row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 0; border: none; background: transparent;
+    color: var(--ink); width: 100%; text-align: left; cursor: pointer;
+  }
+  .sh-div { border: none; border-top: 1px solid var(--hair); margin: 2px 0; opacity: 0.7; }
   .subscreen {
     position: absolute; inset: 0; z-index: 35; background: var(--chassis);
     display: flex; flex-direction: column; overflow: hidden;
     padding-top: env(safe-area-inset-top);
   }
   @media (min-width: 520px) { .subscreen { top: 28px; padding-top: 0; } }
-  .sub-top { height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-  .sub-top h2 { margin: 0; font-size: 20px; font-weight: 400; }
-  .sub-body { flex: 1; overflow-y: auto; padding: 4px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
-  .row-card {
-    border-radius: 5px; background: var(--chassis); border: 1px solid var(--hair);
-    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  .sub-top { height: 54px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+  .sub-top-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .sub-top h2 { margin: 0; font-size: 20px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-body { flex: 1; overflow-y: auto; padding: 4px 16px 28px; display: flex; flex-direction: column; gap: 14px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--hair); flex-shrink: 0; }
+  .tab-btn {
+    height: 44px; border: none; background: transparent; color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13.5px;
+    border-bottom: 2px solid transparent;
   }
-  .row-card.active { border-color: rgba(var(--green-rgb), var(--contour-a)); }
-  .eq-profiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tab-btn.cur { color: var(--ink); border-bottom-color: rgba(227,227,224,0.7); }
+  .light .tab-btn.cur { border-bottom-color: rgba(24,25,27,0.7); }
+  .day-row { display: flex; justify-content: space-between; gap: 4px; }
+  .day-c {
+    width: 42px; height: 42px; border-radius: 99px; border: 1px solid var(--outline); background: transparent;
+    color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .day-c.on { background: var(--preset); color: var(--ink); border: 2px solid var(--ink); }
+  .bank { display: grid; gap: 8px; }
   .eq-acc {
     height: 46px; width: 100%; border-radius: 4px; background: var(--chassis);
     border: 1px solid var(--hair); color: var(--ink); padding: 0 14px;
     display: flex; align-items: center; justify-content: space-between; font-size: 15px; cursor: pointer;
   }
-  .eq-acc.open { border-color: var(--outline); }
+  .eq-acc.open { border-color: rgba(var(--green-rgb), var(--contour-a)); }
   .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-top: 6px; text-align: center; }
   .eq-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .v-wrap { position: relative; height: 148px; width: 34px; display: flex; align-items: center; justify-content: center; }
@@ -278,18 +326,42 @@
   .v-cap { position: absolute; left: 50%; width: 20px; height: 8px; border-radius: 1.5px; background: var(--ink); transform: translate(-50%, 50%); pointer-events: none; }
   .v-tick { position: absolute; right: 1px; height: 1px; background: var(--hair); pointer-events: none; }
   .v-wrap input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; writing-mode: vertical-lr; direction: rtl; cursor: ns-resize; }
-  .prose { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink); }
-  .search-inp {
-    width: 100%; height: 40px; border-radius: 4px; border: 1px solid var(--hair);
-    background: var(--lowest); color: var(--ink); padding: 0 12px; font-size: 12.5px;
+  .prose { margin: 0; font-size: 13.5px; line-height: 1.52; color: var(--muted); }
+  .field-wrap { position: relative; }
+  .field-lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: block; }
+  .inp {
+    width: 100%; height: 44px; border-radius: 4px; border: 1px solid var(--outline);
+    background: transparent; color: var(--ink); padding: 0 12px; font-size: 14px;
   }
+  .inp-area {
+    width: 100%; min-height: 120px; border-radius: 4px; border: 1px solid var(--outline);
+    background: transparent; color: var(--ink); padding: 10px 12px; font-size: 12px; line-height: 1.45; resize: vertical;
+  }
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding: 6px 16px 8px; flex-shrink: 0; }
+  .filters::-webkit-scrollbar { display: none; }
+  .kv-row { display: flex; gap: 12px; font-size: 13.5px; line-height: 1.45; }
+  .kv-k { width: 96px; flex-shrink: 0; color: var(--muted); }
+  .kv-v { flex: 1; min-width: 0; word-break: break-all; color: var(--ink); }
   .scanbar { height: 3px; background: var(--lowest); border-radius: 2px; overflow: hidden; }
   .scanbar div { height: 100%; background: var(--green); transition: width 120ms linear; }
+  .dialog-bg {
+    position: absolute; inset: 0; z-index: 50; background: rgba(0,0,0,0.68);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .dialog {
+    width: 100%; max-width: 320px; background: var(--panel); border: 1px solid var(--hair);
+    border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .snack {
+    position: absolute; left: 14px; right: 14px; bottom: 16px; z-index: 60;
+    background: var(--panel); border: 1px solid var(--dock-border); border-radius: 4px;
+    padding: 10px 14px; font-size: 12.5px; color: var(--ink); box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+  }
 </style>
 </head>
 <body>
 <div class="stage">
-  <div class="banner mono"><b>SOUNDTOUCH RADIO v1.24.1</b> · RÉPLICA INTERACTIVA BRAUN</div>
+  <div class="banner mono"><b>SOUNDTOUCH RADIO v1.24.1</b> · RÉPLICA INTERACTIVA COMPLETA</div>
   <div class="phone">
     <div id="app" class="screen"></div>
   </div>
@@ -302,24 +374,23 @@
   const SVG_BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
   const SVG_PLAYPAUSE = '<svg width="20" height="14" viewBox="0 0 24 16" fill="currentColor"><polygon points="2,2 11,8 2,14"/><rect x="13.5" y="2.2" width="2.8" height="11.6" rx="0.5"/><rect x="18.2" y="2.2" width="2.8" height="11.6" rx="0.5"/></svg>';
   const SVG_STOP = '<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="1" y="1" width="10" height="10" rx="1"/></svg>';
-  const SVG_CHEV_UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
-  const SVG_CHEV_DN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  const SVG_CHEV_UP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
+  const SVG_CHEV_DN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 
   const DIRECTORY = [
-    { name: 'Onda Cero', meta: 'ES · AAC · 128 kbps' },
-    { name: 'RNE', meta: 'ES · MP3 · 128 kbps' },
-    { name: 'RNE Clásica', meta: 'ES · AAC · 192 kbps' },
-    { name: 'RNE Radio 3', meta: 'ES · MP3 · 128 kbps' },
-    { name: 'RNE Radio 5', meta: 'ES · MP3 · 128 kbps' },
-    { name: 'Cadena SER', meta: 'ES · AAC · 128 kbps' },
-    { name: 'Radio alHara', meta: 'PS · MP3 · 128 kbps' },
-    { name: 'esRadio', meta: 'ES · AAC · 128 kbps' },
-    { name: 'NTS 1', meta: 'UK · MP3 · 128 kbps' },
-    { name: 'NTS 2', meta: 'UK · MP3 · 128 kbps' },
-    { name: 'FIP Jazz', meta: 'FR · AAC · 192 kbps' },
-    { name: 'Radio Swiss Jazz', meta: 'CH · AAC · 128 kbps' },
-    { name: 'BBC Radio 6', meta: 'UK · AAC · 192 kbps' },
-    { name: 'KEXP Seattle', meta: 'US · AAC · 160 kbps' }
+    { name: 'Onda Cero', cc: 'ES', codec: 'AAC', br: 128, tags: 'noticias, talk', genre: 'NOTICIAS', https: false, url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/OCAAC.aac' },
+    { name: 'RNE', cc: 'ES', codec: 'MP3', br: 128, tags: 'noticias, pública', genre: 'NOTICIAS', https: false, url: 'http://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high' },
+    { name: 'RNE Clásica', cc: 'ES', codec: 'AAC', br: 192, tags: 'clásica, rne', genre: 'CLÁSICA', https: false, url: 'http://dispatcher.rndfnk.com/crtve/rne2/main/mp3/high' },
+    { name: 'RNE Radio 3', cc: 'ES', codec: 'MP3', br: 128, tags: 'indie, música', genre: 'MÚSICA', https: false, url: 'http://dispatcher.rndfnk.com/crtve/rne3/main/mp3/high' },
+    { name: 'RNE Radio 5', cc: 'ES', codec: 'MP3', br: 128, tags: 'noticias, 24h', genre: 'NOTICIAS', https: false, url: 'http://dispatcher.rndfnk.com/crtve/rne5/main/mp3/high' },
+    { name: 'Cadena SER', cc: 'ES', codec: 'AAC', br: 128, tags: 'noticias, deportes', genre: 'NOTICIAS', https: false, url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3' },
+    { name: 'Radio alHara', cc: 'PS', codec: 'MP3', br: 128, tags: 'eclectic, bethlehem', genre: 'MÚSICA', https: true, url: 'https://stream.radioalhara.net/ra' },
+    { name: 'esRadio', cc: 'ES', codec: 'AAC', br: 128, tags: 'noticias, talk', genre: 'NOTICIAS', https: false, url: 'http://livestreaming.esradio.fm/stream64.mp3' },
+    { name: 'NTS 1', cc: 'UK', codec: 'MP3', br: 128, tags: 'electronic, underground', genre: 'MÚSICA', https: true, url: 'https://stream-relay-geo.ntslive.net/stream' },
+    { name: 'NTS 2', cc: 'UK', codec: 'MP3', br: 128, tags: 'experimental, ambient', genre: 'MÚSICA', https: true, url: 'https://stream-relay-geo.ntslive.net/stream2' },
+    { name: 'FIP Jazz', cc: 'FR', codec: 'AAC', br: 192, tags: 'jazz, france', genre: 'JAZZ', https: true, url: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3' },
+    { name: 'Radio Swiss Jazz', cc: 'CH', codec: 'AAC', br: 128, tags: 'jazz, swing', genre: 'JAZZ', https: false, url: 'http://stream.srg-ssr.ch/m/rsj/mp3_128' },
+    { name: 'Rock FM', cc: 'ES', codec: 'MP3', br: 128, tags: 'classic rock', genre: 'ROCK', https: false, url: 'http://rockfm-cope-rrcast.flumotion.com/cope/rockfm.mp3' }
   ];
   const EQ_PRESETS = {
     NEUTRO: [0,0,0,0,0],
@@ -328,6 +399,20 @@
     NOCHE: [2,0,-1,-2,-3]
   };
   const BAND_LABELS = ['60 Hz','230 Hz','910 Hz','3,6 kHz','14 kHz'];
+
+  const INITIAL_STATIONS = [
+    { id:'s1', name:'Onda Cero', meta:'AAC · 128 kbps', url:'http://playerservices.streamtheworld.com/api/livestream-redirect/OCAAC.aac' },
+    { id:'s2', name:'RNE', meta:'MP3 · 128 kbps', url:'http://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high' },
+    { id:'s3', name:'RNE Clásica', meta:'AAC · 192 kbps', url:'http://dispatcher.rndfnk.com/crtve/rne2/main/mp3/high' },
+    { id:'s4', name:'RNE Radio 3', meta:'MP3 · 128 kbps', url:'http://dispatcher.rndfnk.com/crtve/rne3/main/mp3/high' },
+    { id:'s5', name:'RNE Radio 5', meta:'MP3 · 128 kbps', url:'http://dispatcher.rndfnk.com/crtve/rne5/main/mp3/high' },
+    { id:'s6', name:'Cadena SER', meta:'AAC · 128 kbps', url:'http://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3' },
+    { id:'s7', name:'Radio alHara', meta:'MP3 · 128 kbps', url:'https://stream.radioalhara.net/ra' },
+    { id:'s8', name:'esRadio', meta:'AAC · 128 kbps', url:'http://livestreaming.esradio.fm/stream64.mp3' },
+    { id:'s9', name:'NTS 1', meta:'MP3 · 128 kbps', url:'https://stream-relay-geo.ntslive.net/stream' },
+    { id:'s10', name:'NTS 2', meta:'MP3 · 128 kbps', url:'https://stream-relay-geo.ntslive.net/stream2' }
+  ];
+
   const state = {
     theme: 'dark',
     power: false,
@@ -339,65 +424,105 @@
     bus: 'PHONE',
     selectedWifi: 0,
     wifiDevices: [
-      { name: 'SoundTouch 10', model: 'Bose SoundTouch 10 · 192.168.1.42' },
-      { name: 'Cocina', model: 'Bose SoundTouch 20 · 192.168.1.48' }
+      { id: 'w1', name: 'SoundTouch 10', type: 'SoundTouch 10', host: '192.168.1.150' }
     ],
-    btDevice: 'Edifier R1855DB',
+    btDevices: [
+      { name: 'EDIFIER R1855DB', mac: '6C:16:29:6F:5C:65', connected: true },
+      { name: 'OPPO Enco X3s', mac: 'A8:E6:E8:93:BE:C0', connected: false },
+      { name: 'realme Buds Air 3S', mac: '74:D7:13:79:60:F6', connected: false }
+    ],
+    btSelected: 'EDIFIER R1855DB',
     scanning: false,
     scanPct: 0,
-    activePreset: 6,
-    presets: [
-      { name: 'Onda Cero', meta: 'AAC · 128 kbps' },
-      { name: 'RNE', meta: 'MP3 · 128 kbps' },
-      { name: 'RNE Clásica', meta: 'AAC · 192 kbps' },
-      { name: 'RNE Radio 3', meta: 'MP3 · 128 kbps' },
-      { name: 'RNE Radio 5', meta: 'MP3 · 128 kbps' },
-      { name: 'Cadena SER', meta: 'AAC · 128 kbps' },
-      { name: 'Radio alHara', meta: 'MP3 · 128 kbps' },
-      { name: 'esRadio', meta: 'AAC · 128 kbps' },
-      { name: 'NTS 1', meta: 'MP3 · 128 kbps' },
-      { name: 'NTS 2', meta: 'MP3 · 128 kbps' }
-    ],
+    activeStationId: 's7',
+    stations: INITIAL_STATIONS.map(s => Object.assign({}, s)),
+    presets: INITIAL_STATIONS.map(s => s.id),
     eqProfile: 'NEUTRO',
     eqBands: [0,0,0,0,0],
+    eqCustom: false,
     eqFineOpen: true,
     sleepSec: 0,
-    sleepChoice: 0,
+    sleepChoice: 30,
+    sleepFade: true,
     menuOpen: false,
+    rowMenuId: null,
     sheet: null,
+    assignStationId: null,
+    renameWifiId: null,
+    renameDraft: '',
     screen: 'main',
+    // SearchScreen
     dirQuery: '',
-    assignSlot: null,
-    alarmOn: true,
+    dirCountry: 'ES',
+    dirCompat: false,
+    dirGenre: null,
+    dirExpanded: null,
+    dirSaveTarget: null,
+    dirSaveSlot: null,
+    // StationEditorScreen
+    editId: null,
+    editName: '',
+    editUrl: '',
+    editProbe: null,
+    // AlarmScreen
+    alarmTab: 0,
+    alarmOn: false,
     alarmH: 7,
     alarmM: 30,
-    alarmDays: [true,true,true,true,true,false,false]
+    alarmDays: [true,true,true,true,true,false,false],
+    alarmStationId: 's1',
+    alarmVol: 24,
+    alarmFade: true,
+    onceOn: false,
+    onceH: 8,
+    onceM: 0,
+    onceDate: 'Mañana',
+    onceStationId: 's1',
+    onceVol: 24,
+    onceFade: true,
+    timeDialog: false,
+    // LinkScreen
+    manualIp: '',
+    // DiagnosticsScreen
+    diagShowSpeaker: false,
+    diagHttpsUrl: 'https://stream.radioalhara.net/ra',
+    diagBridgeOn: true,
+    // SettingsScreen
+    dynamicColor: false,
+    language: '',
+    httpsBridge: true,
+    multiroom: false,
+    volumeStep: 2,
+    snack: null
   };
 
+  let snackTimer = null;
+  function toast(msg){
+    state.snack = msg;
+    render();
+    clearTimeout(snackTimer);
+    snackTimer = setTimeout(() => { state.snack = null; render(); }, 2400);
+  }
   function volToFrac(v){ return Math.sqrt(Math.max(0,Math.min(100,v))/100); }
   function fracToVol(f){ const c = Math.max(0,Math.min(1,f)); return Math.round(c*c*100); }
+  function fmtTime(sec){ return String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0'); }
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function stationById(id){ return state.stations.find(s => s.id === id) || null; }
+  function currentDeviceName(){
+    if (state.bus === 'PHONE') return 'Pixel 10';
+    if (state.bus === 'BLUETOOTH') return state.btSelected;
+    return (state.wifiDevices[state.selectedWifi] || state.wifiDevices[0]).name;
+  }
+  function currentBusTag(){ return state.bus === 'PHONE' ? 'MÓV' : state.bus === 'BLUETOOTH' ? 'BT' : 'WI-FI'; }
 
   setInterval(() => {
     if (state.sleepSec > 0) {
       state.sleepSec--;
-      if (state.sleepSec === 0) {
-        state.playing = false; state.power = false; state.sleepChoice = 0;
-      }
+      if (state.sleepSec === 0) { state.playing = false; state.power = false; }
       render();
     }
   }, 1000);
 
-  function fmtTime(sec){
-    return String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0');
-  }
-  function currentDeviceName(){
-    if (state.bus === 'PHONE') return 'Pixel 10';
-    if (state.bus === 'BLUETOOTH') return state.btDevice;
-    return state.wifiDevices[state.selectedWifi].name;
-  }
-  function currentBusTag(){
-    return state.bus === 'PHONE' ? 'MÓV' : state.bus === 'BLUETOOTH' ? 'BT' : 'WI-FI';
-  }
   function segRingSvg(level, active){
     const segs = 11, lit = active ? Math.max(1, Math.round((level/100)*segs)) : 0;
     const start = 135, sweep = 270, gap = 6, segW = (sweep - gap*(segs-1))/segs;
@@ -413,27 +538,30 @@
     }
     return '<svg viewBox="0 0 64 64">'+paths+'</svg>';
   }
-  function tunePreset(idx){
-    if (!state.power) return;
-    state.activePreset = idx;
-    state.tuning = true;
-    state.playing = true;
+  function tuneStation(id){
+    if (!state.power || !id) return;
+    state.activeStationId = id;
+    state.tuning = true; state.playing = true; state.rowMenuId = null;
     render();
-    setTimeout(() => { state.tuning = false; render(); }, 300);
+    setTimeout(() => { state.tuning = false; render(); }, 280);
   }
   function startScan(){
-    state.scanning = true; state.scanPct = 12; render();
+    if (state.scanning) return;
+    state.scanning = true; state.scanPct = 15; render();
     const id = setInterval(() => {
       state.scanPct += 22;
       if (state.scanPct >= 100) { clearInterval(id); state.scanning = false; state.scanPct = 0; }
       render();
     }, 180);
   }
+  function swHtml(on, act){
+    return '<button class="sw-btn mono '+(on?'on':'')+'" data-act="'+act+'"><span class="pilot solid '+(on?'green':'')+'"></span>'+(on?'ON':'OFF')+'</button>';
+  }
 
   function render(){
     const root = document.getElementById('app');
     root.className = 'screen' + (state.theme === 'light' ? ' light' : '');
-    const st = state.presets[state.activePreset] || { name: 'Sin emisora', meta: '—' };
+    const st = stationById(state.activeStationId) || state.stations[0] || { id:'', name:'Sin emisora', meta:'—', url:'—' };
     const isPlaying = state.power && state.playing;
     const eqAvail = state.power && state.bus !== 'WIFI';
     const sleepAvail = isPlaying || state.sleepSec > 0;
@@ -461,12 +589,8 @@
     for(let i=0;i<20;i++){
       let bg = 'var(--notch)', op = '1';
       if (i < litLeds) {
-        if (isPlaying) {
-          bg = i >= 16 ? 'var(--amber)' : 'var(--green)';
-        } else {
-          bg = 'var(--muted)';
-          op = '0.62';
-        }
+        if (isPlaying) { bg = i >= 16 ? 'var(--amber)' : 'var(--green)'; }
+        else { bg = 'var(--muted)'; op = '0.62'; }
       }
       ledsHtml += '<span style="background:'+bg+';opacity:'+op+'"></span>';
     }
@@ -492,9 +616,14 @@
       + '<span class="pilot '+(state.power?'green':'ivory')+'" style="width:6px;height:6px"></span>'+SVG_POWER+'</button>'
       + '<button class="icon-btn" data-act="menu" aria-label="Más opciones">'+SVG_DOTS+'</button>'
       + (state.menuOpen ? '<div class="menu">'
-        + '<button data-nav="directory"><span>Directorio de emisoras</span><span class="mono" style="font-size:10px;color:var(--muted)">›</span></button>'
-        + '<button data-nav="alarm"><span>Despertador</span><span class="mono" style="font-size:10px;color:'+(state.alarmOn?'var(--green)':'var(--muted)')+'">'+(state.alarmOn?String(state.alarmH).padStart(2,'0')+':'+String(state.alarmM).padStart(2,'0'):'OFF')+'</span></button>'
-        + '<button data-nav="settings"><span>Ajustes</span><span class="mono" style="font-size:10px;color:var(--muted)">1.24.1</span></button>'
+        + '<button data-nav="search">Buscar emisoras</button>'
+        + '<button data-act="importDemo">Importar emisoras</button>'
+        + '<button data-act="exportJson">Exportar a JSON</button>'
+        + '<button data-act="exportM3u">Exportar a M3U</button>'
+        + '<hr/>'
+        + '<button data-nav="alarm">Despertador</button>'
+        + '<button data-nav="diagnostics">Diagnóstico</button>'
+        + '<button data-nav="settings">Ajustes</button>'
         + '</div>' : '')
       + '</div></div>'
 
@@ -514,33 +643,44 @@
       + '</div></div>'
       + '<button class="visor-btn" data-sheet="output">'
       + '<span class="pilot solid '+(state.power?'green':'')+'"></span>'
-      + '<span class="visor-tag mono">'+currentBusTag()+'</span>'
-      + '<span class="visor-name mono">'+currentDeviceName()+'</span>'
+      + '<span class="tag mono">'+currentBusTag()+'</span>'
+      + '<span class="visor-name mono">'+esc(currentDeviceName())+'</span>'
       + '</button></div>'
 
       + '<div class="scroll-area">'
       + '<div class="sec mono '+(state.power?'':'dimmed')+'"><span>PRESETS</span><hr/></div>'
       + '<div class="presets '+(state.power?'':'dimmed')+'">'
-      + state.presets.map((p, i) => {
-          const play = isPlaying && state.activePreset === i && !state.muted;
+      + state.presets.map((sid, i) => {
+          const p = sid ? stationById(sid) : null;
+          const play = isPlaying && p && state.activeStationId === p.id && !state.muted;
           return '<button class="preset" data-preset="'+i+'">'
             + '<div class="p-wrap">' + segRingSvg(state.volume, play)
-            + '<div class="p-disc mono filled">'+(i+1)+'</div></div>'
-            + '<span class="p-lbl">'+p.name+'</span></button>';
+            + '<div class="p-disc mono '+(p?'filled':'empty')+'">'+(i+1)+'</div></div>'
+            + '<span class="p-lbl">'+(p?esc(p.name):'')+'</span></button>';
         }).join('')
       + '</div>'
 
-      + '<div class="sec mono '+(state.power?'':'dimmed')+'"><span>EMISORAS</span><hr/><button class="plus-btn" data-nav="directory" aria-label="Añadir emisora">'+SVG_PLUS+'</button></div>'
+      + '<div class="sec mono '+(state.power?'':'dimmed')+'"><span>EMISORAS</span><hr/><button class="plus-btn" data-sheet="add" aria-label="Añadir emisora">'+SVG_PLUS+'</button></div>'
       + '<div class="st-list '+(state.power?'':'dimmed')+'">'
-      + state.presets.map((p, i) => {
-          const cur = isPlaying && state.activePreset === i;
+      + state.stations.map((p, idx) => {
+          const pNum = state.presets.indexOf(p.id);
+          const cur = isPlaying && state.activeStationId === p.id;
           return '<div class="st-row">'
-            + '<button class="st-main" data-preset="'+i+'">'
+            + '<button class="st-main" data-play-id="'+p.id+'">'
             + '<span class="st-dot-slot">'+(cur?'<span class="st-dot"></span>':'')+'</span>'
-            + '<span class="st-num mono">'+(i+1)+'</span>'
-            + '<div style="min-width:0;flex:1;padding-left:4px"><div class="st-title">'+p.name+'</div><div class="st-meta mono">'+p.meta+'</div></div>'
+            + '<span class="st-num mono">'+(pNum>=0?(pNum+1):'')+'</span>'
+            + '<div style="min-width:0;flex:1;padding-left:4px"><div class="st-title">'+esc(p.name)+'</div><div class="st-meta mono">'+esc(p.meta)+'</div></div>'
             + '</button>'
-            + '<button class="icon-btn" data-edit-slot="'+i+'" aria-label="Cambiar emisora">'+SVG_DOTS+'</button></div>';
+            + '<button class="icon-btn" data-row-menu="'+p.id+'" aria-label="Opciones">'+SVG_DOTS+'</button>'
+            + (state.rowMenuId === p.id ? '<div class="menu" style="top:46px;right:0;width:186px">'
+              + '<button data-edit-st="'+p.id+'">Editar</button>'
+              + '<button data-assign-st="'+p.id+'">Guardar en preset</button>'
+              + '<button data-move-up="'+idx+'">Subir</button>'
+              + '<button data-move-dn="'+idx+'">Bajar</button>'
+              + '<hr/>'
+              + '<button style="color:var(--error)" data-del-st="'+p.id+'">Borrar</button>'
+              + '</div>' : '')
+            + '</div>';
         }).join('')
       + '</div></div>'
 
@@ -548,8 +688,8 @@
       + '<div class="np-top">'
       + '<div class="grille">'+grilleHtml+'</div>'
       + '<div class="rds '+(state.power?'':'dimmed')+'">'
-      + '<div class="rds-name">'+st.name+'</div>'
-      + '<div class="rds-meta mono">'+rdsText+'</div>'
+      + '<div class="rds-name">'+esc(st.name)+'</div>'
+      + '<div class="rds-meta mono">'+esc(rdsText)+'</div>'
       + '<div class="rds-ann mono">'
       + '<span class="'+(isPlaying&&!state.tuning?'lit-g':'')+'"><i class="pilot solid '+(isPlaying&&!state.tuning?'green':'')+'"></i>AIRE</span>'
       + '<span class="'+(state.power&&(state.tuning||!state.playing)?'lit-a':'')+'"><i class="pilot solid '+(state.power&&(state.tuning||!state.playing)?'amber':'')+'"></i>ESPERA</span>'
@@ -580,106 +720,354 @@
       + '<button class="key mono '+(eqAvail&&eqMod?'on-green':'')+'" data-sheet="eq" '+(eqAvail?'':'disabled')+'><span class="pilot '+(eqAvail&&eqMod?'green':(eqAvail?'':'dim'))+'"></span>EQ</button>'
       + '</div></div>';
 
+    // === REAL SHEETS ===
     if (state.sheet === 'output') {
       html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
         + '<div class="handle"></div>'
-        + '<div class="sh-head"><h2>Salida de audio</h2><button class="key mono" data-close="sheet">CERRAR</button></div>'
-        + '<div class="sec mono" style="padding:2px 0"><span>MÓVIL</span><hr/></div>'
-        + '<div class="row-card '+(state.bus==='PHONE'?'active':'')+'">'
-        + '<div><div style="font-size:14px">Pixel 10</div><div class="mono" style="font-size:10.5px;color:var(--muted)">Altavoz del teléfono</div></div>'
-        + '<button class="key mono '+(state.bus==='PHONE'?'on-green':'')+'" data-pick-bus="PHONE"><span class="pilot '+(state.bus==='PHONE'?'green':'')+'"></span>'+(state.bus==='PHONE'?'ACTIVO':'USAR')+'</button></div>'
-        + '<div class="sec mono" style="padding:2px 0"><span>BLUETOOTH</span><hr/></div>'
-        + ['Edifier R1855DB','OPPO Enco X3s'].map(bt => {
-            const act = state.bus==='BLUETOOTH' && state.btDevice===bt;
-            return '<div class="row-card '+(act?'active':'')+'">'
-              + '<div><div style="font-size:14px">'+bt+'</div><div class="mono" style="font-size:10.5px;color:var(--muted)">Emparejado · Listo</div></div>'
-              + '<button class="key mono '+(act?'on-green':'')+'" data-pick-bt="'+bt+'"><span class="pilot '+(act?'green':'')+'"></span>'+(act?'ACTIVO':'USAR')+'</button></div>';
+        + '<div class="sh-head"><h2>Salida de audio</h2><span class="mono" style="font-size:9.5px;letter-spacing:0.08em;color:var(--muted)">SELECCIÓN · 1 TOQUE</span></div>'
+        + '<div class="sh-sec mono"><span>MÓVIL</span><span style="opacity:0.7">LOCAL</span></div>'
+        + '<button class="sh-row" data-pick-bus="PHONE">'
+        + '<span class="radio-sq '+(state.power&&state.bus==='PHONE'?'on':'')+'"></span>'
+        + '<div style="flex:1;min-width:0"><div style="font-size:15px">Pixel 10</div><div style="font-size:12.5px;color:var(--muted)">Altavoz integrado</div></div>'
+        + '</button>'
+        + '<hr class="sh-div" />'
+        + '<div class="sh-sec mono"><span>BLUETOOTH</span><button class="key mono" style="height:28px;font-size:10px" data-nav="bluetooth">GESTIONAR ↗</button></div>'
+        + state.btDevices.map(d => {
+            const act = state.power && state.bus==='BLUETOOTH' && d.connected && state.btSelected===d.name;
+            return '<button class="sh-row" data-pick-bt="'+esc(d.name)+'">'
+              + '<span class="radio-sq '+(act?'on':'')+'"></span>'
+              + '<div style="flex:1;min-width:0"><div style="font-size:15px">'+esc(d.name)+'</div><div style="font-size:12.5px;color:var(--muted)">'+(d.connected?'Conectado':'Desconectado')+'</div></div>'
+              + '<span class="tag mono '+(d.connected?'green':'')+'">'+(d.connected?'LISTO':'OFF')+'</span></button>';
           }).join('')
-        + '<div class="sec mono" style="padding:2px 0"><span>WI-FI · SOUNDTOUCH</span><hr/><button class="key mono" style="height:26px;font-size:9.5px" data-act="scan">BUSCAR</button></div>'
-        + (state.scanning ? '<div class="scanbar"><div style="width:'+state.scanPct+'%"></div></div>' : '')
-        + state.wifiDevices.map((d,i) => {
-            const act = state.bus==='WIFI' && state.selectedWifi===i;
-            return '<div class="row-card '+(act?'active':'')+'">'
-              + '<div><div style="font-size:14px">'+d.name+'</div><div class="mono" style="font-size:10.5px;color:var(--muted)">'+d.model+'</div></div>'
-              + '<button class="key mono '+(act?'on-green':'')+'" data-pick-wifi="'+i+'"><span class="pilot '+(act?'green':'')+'"></span>'+(act?'ACTIVO':'USAR')+'</button></div>';
+        + '<hr class="sh-div" />'
+        + '<div class="sh-sec mono"><span>WI-FI · SOUNDTOUCH</span><button class="key mono" style="height:28px;font-size:10px" data-nav="link">VINCULAR ↗</button></div>'
+        + state.wifiDevices.map((w,i) => {
+            const act = state.power && state.bus==='WIFI' && state.selectedWifi===i;
+            return '<div class="sh-row" style="padding:6px 0">'
+              + '<button class="sh-row" style="padding:4px 0;flex:1" data-pick-wifi="'+i+'">'
+              + '<span class="radio-sq '+(act?'on':'')+'"></span>'
+              + '<div style="flex:1;min-width:0"><div style="font-size:15px">'+esc(w.name)+'</div><div class="mono" style="font-size:12px;color:var(--muted)">'+esc(w.type)+' · '+esc(w.host)+'</div></div></button>'
+              + '<button class="key mono" style="height:28px;padding:0 10px;font-size:10px" data-open-rename="'+w.id+'">REN.</button></div>';
           }).join('')
         + '</div></div>';
+    } else if (state.sheet === 'add') {
+      html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
+        + '<div class="handle"></div>'
+        + '<div class="sh-head"><h2>Añadir emisora</h2></div>'
+        + '<button class="sh-row" data-nav="search"><span class="tag mono" style="min-width:44px">DIR</span><div><div style="font-size:15px">Buscar en el directorio</div><div style="font-size:12.5px;color:var(--muted)">Emisoras de España y del mundo</div></div></button>'
+        + '<button class="sh-row" data-act="newStation"><span class="tag mono" style="min-width:44px">URL</span><div><div style="font-size:15px">Escribir una URL</div><div style="font-size:12.5px;color:var(--muted)">Si ya tienes la dirección del stream</div></div></button>'
+        + '<button class="sh-row" data-act="importDemo"><span class="tag mono" style="min-width:44px">ARCH</span><div><div style="font-size:15px">Importar archivo</div><div style="font-size:12.5px;color:var(--muted)">JSON, M3U o PLS</div></div></button>'
+        + '</div></div>';
+    } else if (state.sheet === 'assign') {
+      const target = stationById(state.assignStationId);
+      html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
+        + '<div class="handle"></div>'
+        + '<div class="sh-head"><h2>Guardar en '+(target?esc(target.name):'')+'</h2></div>'
+        + state.presets.map((sid, i) => {
+            const p = sid ? stationById(sid) : null;
+            return '<button class="sh-row" style="padding:8px 0" data-assign-slot="'+i+'">'
+              + '<span class="mono" style="width:24px;font-size:15px;color:var(--muted)">'+(i+1)+'</span>'
+              + '<div style="flex:1"><div style="font-size:15px;color:'+(p?'var(--ink)':'var(--muted)')+'">'+(p?esc(p.name):'Vacío')+'</div>'
+              + (p && target && p.id!==target.id ? '<div style="font-size:12px;color:var(--muted)">Se sustituirá</div>' : '')
+              + '</div></button>';
+          }).join('')
+        + '</div></div>';
+    } else if (state.sheet === 'sleep') {
+      const endDate = new Date(Date.now() + state.sleepSec*1000);
+      const endStr = String(endDate.getHours()).padStart(2,'0')+':'+String(endDate.getMinutes()).padStart(2,'0');
+      html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
+        + '<div class="handle"></div>'
+        + '<div class="sh-head"><h2>Apagar en</h2></div>'
+        + (state.sleepSec > 0
+          ? '<p class="prose" style="color:var(--ink);font-size:15px">'+esc(currentDeviceName())+' se apaga a las <span class="mono">'+endStr+'</span></p>'
+            + '<button class="key mono" style="align-self:flex-start;height:38px" data-act="cancelSleep">CANCELAR TEMPORIZADOR</button>'
+          : '<div class="bank" style="grid-template-columns:repeat(5,1fr)">'
+            + [15,30,45,60,90].map(m => '<button class="key mono '+(state.sleepChoice===m?'on-green':'')+'" style="padding:0;height:36px" data-sleep-pick="'+m+'"><span class="pilot '+(state.sleepChoice===m?'green':'')+'"></span>'+m+'</button>').join('')
+            + '</div>'
+            + '<div style="font-size:12px;color:var(--muted);margin-top:-6px">minutos</div>'
+            + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0">'
+            + '<div><div style="font-size:14.5px">Bajar el volumen poco a poco</div><div style="font-size:12px;color:var(--muted)">Durante el último minuto; después se apaga.</div></div>'
+            + swHtml(state.sleepFade, 'toggleSleepFade') + '</div>'
+            + '<p style="margin:0;font-size:12px;line-height:1.45;color:var(--muted)">El temporizador funciona en este móvil: tiene que seguir en la misma Wi-Fi para apagar el altavoz.</p>'
+            + '<button class="key solid-cta mono" data-act="startSleep">INICIAR · APAGAR EN '+state.sleepChoice+' MIN</button>')
+        + '</div></div>';
     } else if (state.sheet === 'eq') {
+      const profiles = ['NEUTRO','VOZ','GRAVES','NOCHE'].concat(state.eqCustom ? ['MÍO'] : []);
       html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
         + '<div class="handle"></div>'
         + '<div><h2 style="margin:0;font-size:24px;font-weight:400">Sonido</h2>'
-        + '<p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">Para: '+currentDeviceName()+'. Se guarda un ajuste distinto para cada salida.</p></div>'
-        + '<div class="eq-profiles">'
-        + Object.keys(EQ_PRESETS).map(k => '<button class="key mono '+(state.eqProfile===k?'on-green':'')+'" style="padding:0 6px;height:38px" data-eqp="'+k+'"><span class="pilot '+(state.eqProfile===k?'green':'')+'"></span>'+k+'</button>').join('')
+        + '<p style="margin:6px 0 0;font-size:13.5px;color:var(--muted)">Para: '+esc(currentDeviceName())+'. Se guarda un ajuste distinto para cada salida.</p></div>'
+        + '<div class="bank" style="grid-template-columns:repeat('+profiles.length+',1fr)">'
+        + profiles.map(k => '<button class="key mono '+(state.eqProfile===k?'on-green':'')+'" style="padding:0 4px;height:38px;font-size:10px" data-eqp="'+k+'"><span class="pilot '+(state.eqProfile===k?'green':'')+'"></span>'+k+'</button>').join('')
         + '</div>'
         + '<button class="eq-acc '+(state.eqFineOpen?'open':'')+'" data-act="toggleFine">'
-        + '<span style="display:inline-flex;align-items:center;gap:10px"><span class="pilot '+(state.eqFineOpen?'green':'')+'"></span>Ajuste fino</span>'
+        + '<span style="display:inline-flex;align-items:center;gap:10px"><span class="pilot solid '+(state.eqFineOpen?'green':'')+'"></span>Ajuste fino</span>'
         + '<span>'+(state.eqFineOpen?SVG_CHEV_UP:SVG_CHEV_DN)+'</span></button>'
         + (state.eqFineOpen ? '<div class="eq-grid">'
           + state.eqBands.map((v,i) => {
               const pct = ((v+12)/24)*100;
-              let ticks='';
-              for(let t=0;t<=8;t++) ticks += '<span class="v-tick" style="top:'+((t/8)*100)+'%;width:'+(t===4?7:4)+'px"></span>';
-              return '<div class="eq-col mono"><span style="font-size:11.5px;color:'+(v===0?'var(--ink)':'var(--green)')+'">'+(v>0?'+'+v:v)+' dB</span>'
-                + '<div class="v-wrap">'+ticks+'<div class="v-rail"></div><div class="v-cap" style="bottom:'+pct+'%"></div>'
+              let tks='';
+              for(let t=0;t<=8;t++) tks += '<span class="v-tick" style="top:'+((t/8)*100)+'%;width:'+(t===4?7:4)+'px"></span>';
+              return '<div class="eq-col mono"><span style="font-size:11.5px;color:var(--muted)">'+(v>0?'+'+v:v)+' dB</span>'
+                + '<div class="v-wrap">'+tks+'<div class="v-rail"></div><div class="v-cap" style="bottom:'+pct+'%"></div>'
                 + '<input type="range" min="-12" max="12" value="'+v+'" data-eqb="'+i+'" /></div>'
-                + '<span style="font-size:10px">'+BAND_LABELS[i]+'</span></div>';
+                + '<span style="font-size:10px;color:var(--muted)">'+BAND_LABELS[i]+'</span></div>';
             }).join('')
           + '</div>' : '')
         + '<p style="margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)">Si tus altavoces tienen ruedas de graves y agudos, déjalas en el centro: este ajuste se suma a ellas.</p>'
         + '</div></div>';
-    } else if (state.sheet === 'sleep') {
-      html += '<div class="overlay" data-close="sheet"><div class="sheet" data-stop="1">'
-        + '<div class="handle"></div>'
-        + '<div class="sh-head"><h2>Temporizador</h2><button class="key mono" data-close="sheet">CERRAR</button></div>'
-        + '<div class="rds" style="align-items:center;padding:16px"><div class="mono" style="font-size:36px;font-weight:500">'+(state.sleepSec>0?fmtTime(state.sleepSec):'00:00')+'</div>'
-        + '<div class="rds-meta mono">'+(state.sleepSec>0?'APAGADO PROGRAMADO EN MARCHA':'SELECCIONA MINUTOS')+'</div></div>'
-        + '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">'
-        + [15,30,45,60,90].map(m => '<button class="key mono '+(state.sleepChoice===m&&state.sleepSec>0?'on-green':'')+'" style="padding:0" data-sleep="'+m+'">'+m+'m</button>').join('')
+    }
+
+    // === REAL SUBSCREENS ===
+    if (state.screen === 'search') {
+      const q = state.dirQuery.toLowerCase();
+      const list = DIRECTORY.filter(d => {
+        if (state.dirCountry && d.cc !== state.dirCountry) return false;
+        if (state.dirCompat && d.https) return false;
+        if (state.dirGenre && d.genre !== state.dirGenre) return false;
+        if (q && !d.name.toLowerCase().includes(q) && !d.tags.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const genres = ['NOTICIAS','MÚSICA','CLÁSICA','JAZZ','ROCK'];
+      html += '<div class="subscreen"><div class="sub-top"><div class="sub-top-l"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Buscar emisoras</h2></div></div>'
+        + '<div style="padding:0 16px 4px;position:relative">'
+        + '<input class="inp" style="padding-right:64px" placeholder="Nombre de la emisora" value="'+esc(state.dirQuery)+'" data-act="dirSearch" />'
+        + '<button class="key mono" style="position:absolute;right:22px;top:6px;height:32px;padding:0 10px" data-act="clearDir" '+(state.dirQuery?'':'disabled')+'>CLR</button></div>'
+        + '<div class="filters">'
+        + '<button class="key mono '+(state.dirCountry?'on-green':'')+'" data-act="cycleCountry"><span class="pilot '+(state.dirCountry?'green':'')+'"></span>'+(state.dirCountry==='ES'?'ESPAÑA ▾':'TODO EL MUNDO ▾')+'</button>'
+        + '<button class="key mono '+(state.dirCompat?'on-green':'')+'" data-act="toggleCompat"><span class="pilot '+(state.dirCompat?'green':'')+'"></span>COMPAT.</button>'
+        + genres.map(g => '<button class="key mono '+(state.dirGenre===g?'on-green':'')+'" data-genre="'+g+'"><span class="pilot '+(state.dirGenre===g?'green':'')+'"></span>'+g+'</button>').join('')
+        + '</div><hr class="sh-div" style="margin:0"/>'
+        + '<div class="sub-body" style="gap:2px;padding-top:4px">'
+        + (list.length === 0 ? '<p class="prose" style="padding:16px 0">Sin resultados para ese filtro.</p>' : list.map((d,i) => {
+            const open = state.dirExpanded === d.name;
+            const saved = state.stations.some(s => s.name.toLowerCase() === d.name.toLowerCase());
+            return '<div style="border-bottom:1px solid rgba(62,64,68,0.45);padding:10px 0">'
+              + '<button class="st-main" style="width:100%" data-expand-dir="'+esc(d.name)+'">'
+              + '<span class="st-dot-slot">'+(saved?'<span class="st-dot"></span>':'')+'</span>'
+              + '<div style="flex:1;min-width:0"><div class="st-title">'+esc(d.name)+'</div>'
+              + '<div class="st-meta mono">'+d.cc+' · '+d.codec+(d.https?' · https':'')+' · '+d.br+' kbps <span style="font-family:sans-serif">· '+esc(d.tags)+'</span></div></div>'
+              + (saved ? '<span style="font-size:11.5px;color:var(--muted)">Guardada</span>' : '')
+              + '</button>'
+              + (open ? '<div style="padding:8px 0 4px 22px;display:flex;flex-direction:column;gap:8px">'
+                + '<div class="mono" style="font-size:11px;color:var(--muted);word-break:break-all">'+esc(d.url)+'</div>'
+                + '<div style="display:flex;gap:8px">'
+                + '<button class="key mono" data-try-dir="'+esc(d.name)+'">PROBAR</button>'
+                + '<button class="key mono" data-open-dirsave="'+esc(d.name)+'">GUARDAR</button>'
+                + '</div></div>' : '')
+              + '</div>';
+          }).join(''))
+        + '</div></div>';
+      if (state.dirSaveTarget) {
+        html += '<div class="overlay" data-act="closeDirSave"><div class="sheet" data-stop="1">'
+          + '<div class="handle"></div>'
+          + '<div class="sh-head"><h2>Guardar '+esc(state.dirSaveTarget.name)+'</h2></div>'
+          + '<button class="sh-row" style="padding:7px 0" data-pick-dirslot="none"><span class="radio-sq '+(state.dirSaveSlot===null?'on':'')+'"></span><span style="font-size:14.5px">Solo en la lista de emisoras</span></button>'
+          + state.presets.map((sid,i) => {
+              const p = sid ? stationById(sid) : null;
+              return '<button class="sh-row" style="padding:7px 0" data-pick-dirslot="'+i+'"><span class="radio-sq '+(state.dirSaveSlot===i?'on':'')+'"></span>'
+                + '<div><div class="mono" style="font-size:14px">Tecla '+(i+1)+'</div><div style="font-size:12px;color:var(--muted)">'+(p?'Sustituye a '+esc(p.name):'Libre')+'</div></div></button>';
+            }).join('')
+          + '<div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px">'
+          + '<button class="key text-btn mono" data-act="closeDirSave">CANCELAR</button>'
+          + '<button class="key solid-cta mono" style="width:auto;padding:0 18px;height:36px" data-act="confirmDirSave">GUARDAR</button></div>'
+          + '</div></div>';
+      }
+    } else if (state.screen === 'editor') {
+      const canSave = state.editUrl.trim().startsWith('http');
+      html += '<div class="subscreen"><div class="sub-top"><div class="sub-top-l"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>'+(state.editId?'Editar emisora':'Nueva emisora')+'</h2></div>'
+        + '<button class="key text-btn mono" data-act="saveEditor" '+(canSave?'':'disabled')+'>GUARDAR</button></div>'
+        + '<div class="sub-body">'
+        + '<div class="field-wrap"><label class="field-lbl">Nombre</label><input class="inp" placeholder="Se rellena con el nombre del stream" value="'+esc(state.editName)+'" data-act="editName" /></div>'
+        + '<div class="field-wrap"><label class="field-lbl">URL del stream o de lista</label><input class="inp mono" style="font-size:13px" placeholder="http://... (MP3, AAC, PLS, M3U)" value="'+esc(state.editUrl)+'" data-act="editUrl" />'
+        + '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">Mejor http:// directo</div></div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        + '<button class="key mono" data-act="probeEditor" '+(canSave?'':'disabled')+'>COMPROBAR STREAM</button>'
+        + '<button class="key text-btn mono" data-act="tryEditor" '+(canSave?'':'disabled')+'>PROBAR EN EL ALTAVOZ</button></div>'
+        + (state.editProbe ? '<div class="mono" style="font-size:12.5px;color:var(--green)">'+esc(state.editProbe)+'</div>' : '')
+        + '<p class="prose" style="font-size:12px">La comprobación se hace desde este móvil. Que responda aquí no garantiza que el altavoz acepte el formato.</p>'
+        + '</div></div>';
+    } else if (state.screen === 'alarm') {
+      const isOnce = state.alarmTab === 1;
+      const on = isOnce ? state.onceOn : state.alarmOn;
+      const hh = isOnce ? state.onceH : state.alarmH;
+      const mm = isOnce ? state.onceM : state.alarmM;
+      const stId = isOnce ? state.onceStationId : state.alarmStationId;
+      const vol = isOnce ? state.onceVol : state.alarmVol;
+      const fade = isOnce ? state.onceFade : state.alarmFade;
+      const days = ['L','M','X','J','V','S','D'];
+      const sp = state.wifiDevices[state.selectedWifi] || state.wifiDevices[0];
+      html += '<div class="subscreen"><div class="sub-top"><div class="sub-top-l"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Despertador</h2></div>'
+        + swHtml(on, 'alarmToggle') + '</div>'
+        + '<div class="tabs">'
+        + '<button class="tab-btn '+(state.alarmTab===0?'cur':'')+'" data-alarm-tab="0"><span class="pilot solid '+(state.alarmOn?'green':'')+'"></span>Semanal</button>'
+        + '<button class="tab-btn '+(state.alarmTab===1?'cur':'')+'" data-alarm-tab="1"><span class="pilot solid '+(state.onceOn?'green':'')+'"></span>Una vez</button>'
         + '</div>'
-        + '<button class="key mono" data-sleep="0">CANCELAR TEMPORIZADOR</button>'
+        + '<div class="sub-body">'
+        + '<button style="border:none;background:transparent;color:var(--ink);cursor:pointer;padding:12px 0;text-align:center" data-act="openTime">'
+        + '<div class="mono" style="font-size:52px;font-weight:400;line-height:1;color:'+(on?'var(--ink)':'var(--muted)')+'">'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+'</div>'
+        + '<div style="font-size:13px;color:var(--muted);margin-top:8px">'+(on ? (isOnce ? state.onceDate+' a las '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0') : 'Próximo: mañana a las '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')) : 'Desactivada · toca la hora para cambiarla')+'</div>'
+        + '</button>'
+        + (!isOnce
+          ? '<div class="sec mono" style="padding:0"><span>DÍAS</span><hr/></div>'
+            + '<div class="day-row">' + days.map((d,i) => '<button class="day-c '+(state.alarmDays[i]?'on':'')+'" data-aday="'+i+'">'+d+'</button>').join('') + '</div>'
+            + '<p class="prose" style="font-size:12px">Para un día suelto sin cambiar la rutina, usa la pestaña «Una vez».</p>'
+          : '<div class="sec mono" style="padding:0"><span>FECHA</span><hr/></div>'
+            + '<button class="sh-row" style="padding:4px 0" data-act="cycleOnceDate"><div><div style="font-size:15.5px">'+esc(state.onceDate)+'</div><div style="font-size:12.5px;color:var(--muted)">'+(state.alarmOn?'El despertador semanal sigue igual.':'Se apaga sola después de sonar.')+'</div></div></button>')
+        + '<div class="sec mono" style="padding:4px 0 0"><span>EMISORA</span><hr/></div>'
+        + '<div>' + state.stations.map(s => {
+            const pIdx = state.presets.indexOf(s.id);
+            return '<button class="sh-row" style="padding:9px 0" data-alarm-st="'+s.id+'"><span class="radio-sq '+(stId===s.id?'on':'')+'"></span><span style="flex:1;font-size:15px">'+esc(s.name)+'</span><span class="mono" style="font-size:12.5px;color:var(--muted)">'+(pIdx>=0?(pIdx+1):'')+'</span></button>';
+          }).join('') + '</div>'
+        + '<div class="sec mono" style="padding:4px 0 0"><span>VOLUMEN AL DESPERTAR</span><hr/></div>'
+        + '<div style="display:flex;align-items:center;gap:12px">'
+        + '<div class="fader-box" style="flex:1"><div class="fader-rail"></div><div class="fader-fill" style="width:'+((vol/60)*100)+'%"></div>'
+        + '<div class="fader-cap" style="left:'+((vol/60)*100)+'%"></div>'
+        + '<input class="fader-range" type="range" min="1" max="60" value="'+vol+'" data-act="alarmVol" /></div>'
+        + '<span class="mono" style="width:28px;text-align:right;font-size:14px;color:var(--muted)">'+vol+'</span></div>'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'
+        + '<div><div style="font-size:14.5px">Subir el volumen poco a poco</div><div style="font-size:12.5px;color:var(--muted)">Empieza bajo y llega al elegido en un minuto.</div></div>'
+        + swHtml(fade, 'alarmFade') + '</div>'
+        + '<div class="sec mono" style="padding:4px 0 0"><span>ALTAVOZ</span><hr/></div>'
+        + '<div style="font-size:14.5px">'+esc(sp.name)+' · <span class="mono">'+esc(sp.host)+'</span></div>'
+        + '<div><button class="key mono" style="height:36px" data-act="testAlarm">PROBAR AHORA</button></div>'
+        + '<p class="prose" style="font-size:12px">Funciona desde este móvil: tiene que estar encendido y en la misma Wi-Fi. Si el altavoz no responde, suena una alarma en el móvil.</p>'
+        + '</div></div>';
+      if (state.timeDialog) {
+        html += '<div class="dialog-bg" data-act="closeTime"><div class="dialog" data-stop="1">'
+          + '<div style="font-size:17px">Hora del despertador</div>'
+          + '<div class="mono" style="font-size:38px;text-align:center;padding:6px 0">'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+'</div>'
+          + '<div style="display:flex;justify-content:center;gap:8px">'
+          + '<button class="key mono" data-alarm-step="-60">-1H</button>'
+          + '<button class="key mono" data-alarm-step="-15">-15M</button>'
+          + '<button class="key mono" data-alarm-step="15">+15M</button>'
+          + '<button class="key mono" data-alarm-step="60">+1H</button></div>'
+          + '<div style="display:flex;justify-content:flex-end"><button class="key text-btn mono" data-act="closeTime">ACEPTAR</button></div>'
+          + '</div></div>';
+      }
+    } else if (state.screen === 'bluetooth') {
+      html += '<div class="subscreen"><div class="sub-top"><div class="sub-top-l"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Bluetooth</h2></div>'
+        + '<div style="display:flex;gap:6px"><button class="key mono '+(state.scanning?'on-green':'')+'" style="padding:0 10px" data-act="scan"><span class="pilot '+(state.scanning?'green':'')+'"></span>SCAN</button>'
+        + '<button class="key mono" style="padding:0 10px" data-act="btAndroidSettings">AJUSTES</button></div></div>'
+        + '<div class="sub-body">'
+        + '<p class="prose" style="color:var(--ink)">Gestiona tus altavoces y auriculares Bluetooth para la salida BT. El piloto verde indica qué dispositivo está conectado ahora.</p>'
+        + (state.scanning ? '<div class="scanbar"><div style="width:'+state.scanPct+'%"></div></div>' : '')
+        + '<div class="sec mono" style="padding:0"><span>EMPAREJADOS</span><hr/></div>'
+        + state.btDevices.map((d,i) => '<div style="display:flex;align-items:center;gap:12px;padding:6px 0">'
+            + '<span class="st-dot '+(d.connected?'':'dim')+'"></span>'
+            + '<div style="flex:1;min-width:0"><div style="font-size:15.5px">'+esc(d.name)+'</div>'
+            + '<div class="mono" style="font-size:12px;color:'+(d.connected?'var(--green)':'var(--muted)')+'">'+(d.connected?'conectado':'Desconectado')+' · '+d.mac+'</div></div>'
+            + '<button class="key mono" style="min-width:94px" data-bt-action="'+i+'">'+(d.connected?'USAR':'CONECTAR')+'</button></div>').join('')
+        + '<p class="prose" style="font-size:12.5px">Si un altavoz emparejado está desconectado, toca «Conectar» para abrir los ajustes Bluetooth de Android y enlazar el audio; al volver, el piloto se encenderá en verde.</p>'
+        + '<div class="sec mono" style="padding:4px 0 0"><span>CERCANOS</span><hr/></div>'
+        + '<div style="display:flex;align-items:center;gap:12px;padding:4px 0">'
+        + '<span class="st-dot dim"></span>'
+        + '<div style="flex:1;min-width:0"><div style="font-size:15px">DV2_38182B27E5AA</div><div class="mono" style="font-size:12px;color:var(--muted)">38:18:2B:27:E5:AA</div></div>'
+        + '<button class="key mono" style="min-width:94px" data-act="pairNearby">EMPAREJAR</button></div>'
+        + '</div></div>';
+    } else if (state.screen === 'link') {
+      const sp = state.wifiDevices[0];
+      html += '<div class="subscreen"><div class="sub-top"><div class="sub-top-l"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Vincular altavoz</h2></div>'
+        + '<div style="display:flex;gap:6px"><button class="key mono '+(state.scanning?'on-green':'')+'" style="padding:0 10px" data-act="scan"><span class="pilot '+(state.scanning?'green':'')+'"></span>SCAN</button>'
+        + '<button class="key mono" style="padding:0 10px" data-nav="diagnostics">DIAG</button></div></div>'
+        + '<div class="sub-body">'
+        + '<p class="prose">Tu SoundTouch debe estar encendido y en la misma Wi-Fi que este móvil.</p>'
+        + '<div class="sec mono" style="padding:0"><span>EN TU RED</span><hr/></div>'
+        + (state.scanning ? '<div class="scanbar"><div style="width:'+state.scanPct+'%"></div></div>' : '')
+        + '<div style="display:flex;align-items:center;gap:12px;padding:4px 0">'
+        + '<span class="st-dot"></span>'
+        + '<div style="flex:1;min-width:0"><div style="font-size:15.5px">'+esc(sp.name)+'</div><div class="mono" style="font-size:12px;color:var(--muted)">'+esc(sp.host)+' · mDNS · Vinculado</div></div>'
+        + '<button class="key mono" data-act="checkSpeaker">COMPROBAR</button></div>'
+        + '<p class="prose" style="font-size:12px">SSDP también muestra otros aparatos de la red; al pulsar Comprobar se verifica que sea un SoundTouch.</p>'
+        + '<div class="sec mono" style="padding:4px 0 0"><span>POR IP</span><hr/></div>'
+        + '<div style="display:flex;gap:8px;align-items:flex-start">'
+        + '<div style="flex:1"><input class="inp mono" placeholder="192.168.1.20" value="'+esc(state.manualIp)+'" data-act="manualIp" />'
+        + '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">La encuentras en la lista de dispositivos de tu router.</div></div>'
+        + '<button class="key mono" style="height:44px" data-act="checkManualIp">COMPROBAR</button></div>'
+        + '</div></div>';
+    } else if (state.screen === 'diagnostics') {
+      const sp = state.wifiDevices[0];
+      html += '<div class="subscreen"><div class="sub-top"><div class="sub-top-l"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Diagnóstico</h2></div></div>'
+        + '<div class="sub-body">'
+        + '<div class="sec mono" style="padding:0"><span>'+(state.bus==='BLUETOOTH'?'BLUETOOTH':'ESTE MÓVIL')+'</span><hr/></div>'
+        + '<div style="display:flex;flex-direction:column;gap:6px">'
+        + '<div class="kv-row"><span class="kv-k">Salida</span><span class="kv-v mono">'+esc(currentDeviceName())+'</span></div>'
+        + '<div class="kv-row"><span class="kv-k">Estado</span><span class="kv-v mono">'+(isPlaying?'Sonando':(state.power?'En espera':'Apagado'))+'</span></div>'
+        + '<div class="kv-row"><span class="kv-k">Suena desde</span><span class="kv-v mono">'+esc(st.url)+'</span></div>'
+        + '<div class="kv-row"><span class="kv-k">Formato</span><span class="kv-v mono">'+esc(st.meta)+'</span></div>'
+        + '</div>'
+        + '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px">'
+        + '<button class="key mono" style="height:36px" data-act="toggleDiagSpeaker">'+(state.diagShowSpeaker?'OCULTAR EL SOUNDTOUCH':'VER EL SOUNDTOUCH')+'</button>'
+        + (state.diagShowSpeaker ? '<div style="width:100%;padding:8px 0;display:flex;flex-direction:column;gap:4px">'
+          + '<div class="kv-row"><span class="kv-k">Nombre</span><span class="kv-v">'+esc(sp.name)+'</span></div>'
+          + '<div class="kv-row"><span class="kv-k">Modelo</span><span class="kv-v mono">'+esc(sp.type)+' · '+esc(sp.host)+'</span></div>'
+          + '<div class="kv-row"><span class="kv-k">Puertos</span><span class="kv-v mono">8090 API · 8091 UPnP OK</span></div></div>' : '')
+        + '<button class="key mono" style="height:36px" data-act="copyReport">COPIAR INFORME</button></div>'
+        + '<p class="prose" style="font-size:12.5px">Para pedir ayuda: copia modelo, firmware, estado y las últimas peticiones, con la MAC acortada y la IP sin su última cifra.</p>'
+        + '<div class="sec mono" style="padding:0"><span>ÚLTIMO /NOW_PLAYING</span><hr/></div>'
+        + '<div class="mono" style="background:var(--lowest);border:1px solid var(--hair);border-radius:4px;padding:10px 12px;font-size:12px;color:var(--muted)">'+(state.bus==='WIFI'&&isPlaying?'PLAY_STATE · '+esc(st.name):'—')+'</div>'
+        + '<div class="sec mono" style="padding:0"><span>EMISORAS QUE SOLO EMITEN POR HTTPS</span><hr/></div>'
+        + '<p class="prose" style="color:var(--ink)">El SoundTouch no acepta que se le envíe una dirección https, pero sí sigue una redirección a https (verificado con un SoundTouch 10). Por eso, para las emisoras que solo emiten por https, el móvil le da una dirección http propia que solo le dice «ve a la https». El audio va de la emisora al altavoz: el móvil solo interviene al arrancar.</p>'
+        + '<div class="field-wrap"><label class="field-lbl">Dirección https para la prueba</label><input class="inp mono" style="font-size:13px" value="'+esc(state.diagHttpsUrl)+'" data-act="diagUrl" /></div>'
+        + '<button class="key mono" style="align-self:flex-start;height:36px" data-act="testRedirect">PROBAR REDIRECCIÓN</button>'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'
+        + '<div style="display:flex;align-items:center;gap:10px"><span class="st-dot '+(state.diagBridgeOn?'':'dim')+'"></span><span style="font-size:13.5px">'+(state.diagBridgeOn?'Activado y verificado con tu altavoz.':'Puente desactivado.')+'</span></div>'
+        + '<button class="key mono" data-act="toggleBridge">'+(state.diagBridgeOn?'DESACTIVAR':'ACTIVAR')+'</button></div>'
+        + '<div class="sec mono" style="padding:0"><span>BANCO DE PRUEBAS DE FORMATOS</span><hr/></div>'
+        + '<p class="prose" style="color:var(--ink)">Reproduce cada URL en el altavoz, anota si llega a sonar y pasa a la siguiente.</p>'
+        + '<textarea class="inp-area mono" readonly>'+state.stations.slice(0,6).map(s=>s.url).join('\n')+'</textarea>'
+        + '<button class="key mono" style="align-self:flex-start;height:36px" data-act="runBench">PROBAR EN EL ALTAVOZ</button>'
+        + '</div></div>';
+    } else if (state.screen === 'settings') {
+      html += '<div class="subscreen"><div class="sub-top"><div class="sub-top-l"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Ajustes</h2></div></div>'
+        + '<div class="sub-body">'
+        + '<div class="sec mono" style="padding:0"><span>ASPECTO</span><hr/></div>'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'
+        + '<div><div style="font-size:15px">Colores del fondo de pantalla</div><div style="font-size:12.5px;color:var(--muted)">Sustituye el gris y verde por los colores de tu móvil.</div></div>'
+        + swHtml(state.dynamicColor, 'toggleDyn') + '</div>'
+        + '<div><div style="font-size:15px;margin-bottom:4px">Idioma</div>'
+        + [['','Como el móvil','Ahora: Español'],['es','Español',''],['en','English','']].map(o =>
+            '<button class="sh-row" style="padding:8px 0" data-lang="'+o[0]+'"><span class="radio-sq '+(state.language===o[0]?'on':'')+'"></span>'
+            + '<div><div style="font-size:15px">'+o[1]+'</div>'+(o[2]?'<div style="font-size:12px;color:var(--muted)">'+o[2]+'</div>':'')+'</div></button>'
+          ).join('') + '</div>'
+        + '<div class="sec mono" style="padding:0"><span>REPRODUCCIÓN</span><hr/></div>'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'
+        + '<div><div style="font-size:15px">Emisoras que solo emiten por https</div><div style="font-size:12.5px;color:var(--muted)">Las arranca con una redirección desde este móvil (puerto 8765 de tu Wi-Fi). Solo responde redirecciones al altavoz; el audio no pasa por el móvil.</div></div>'
+        + swHtml(state.httpsBridge, 'toggleSetBridge') + '</div>'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'
+        + '<div><div style="font-size:15px">Multiroom (experimental)</div><div style="font-size:12.5px;color:var(--muted)">Agrupar altavoces con la API local de zonas.</div></div>'
+        + swHtml(state.multiroom, 'toggleMultiroom') + '</div>'
+        + '<div class="sec mono" style="padding:0"><span>VOLUMEN</span><hr/></div>'
+        + '<p class="prose">Cuánto cambia cada pulsación de los botones físicos de volumen.</p>'
+        + '<div class="bank" style="grid-template-columns:repeat(4,1fr)">'
+        + [1,2,3,5].map(n => '<button class="key mono '+(state.volumeStep===n?'on-green':'')+'" style="padding:0 4px;font-size:10px" data-vstep="'+n+'"><span class="pilot '+(state.volumeStep===n?'green':'')+'"></span>'+(n===1?'1 PUNTO':n)+'</button>').join('')
+        + '</div>'
+        + '<div class="sec mono" style="padding:0"><span>EMISORAS</span><hr/></div>'
+        + '<p class="prose">Vuelve a añadir las emisoras de serie que hayas borrado. Las tuyas no cambian.</p>'
+        + '<button class="key text-btn mono" style="align-self:flex-start" data-act="restoreSeeds">RESTAURAR EMISORAS PRECARGADAS</button>'
+        + '<div class="sec mono" style="padding:0"><span>PRIVACIDAD</span><hr/></div>'
+        + '<p class="prose" style="color:var(--ink)">Sin cuentas, sin analítica, sin anuncios y sin informes de errores. La app solo habla con tu altavoz en la red local y, al comprobar o resolver una emisora, con el servidor de esa emisora. Tus emisoras se guardan solo en este móvil.</p>'
+        + '<div class="sec mono" style="padding:0"><span>CÓMO FUNCIONA</span><hr/></div>'
+        + '<p class="prose" style="color:var(--ink)">El altavoz descarga el stream él mismo: después de pulsar una emisora puedes cerrar la app. Se controla con la API local de Bose (puerto 8090) y su reproductor UPnP (puerto 8091). La app solo da por buena la reproducción cuando el altavoz confirma que suena.</p>'
+        + '<div class="sec mono" style="padding:0"><span>ACERCA DE</span><hr/></div>'
+        + '<p class="prose" style="color:var(--ink)">SoundTouch Radio 1.24.1. Software libre con licencia MIT. No está afiliado a Bose Corporation; «Bose» y «SoundTouch» son marcas de sus propietarios.</p>'
+        + '<p class="prose" style="color:var(--ink)">MIT License — Se concede permiso, de forma gratuita, a cualquier persona que obtenga una copia de este software para usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo y/o venderlo, con la condición de incluir el aviso de copyright y este permiso. EL SOFTWARE SE PROPORCIONA «TAL CUAL», SIN GARANTÍA DE NINGÚN TIPO. Texto completo en el archivo LICENSE del proyecto.</p>'
         + '</div></div>';
     }
 
-    if (state.screen === 'directory') {
-      const q = state.dirQuery.toLowerCase();
-      const list = DIRECTORY.filter(d => d.name.toLowerCase().includes(q) || d.meta.toLowerCase().includes(q));
-      html += '<div class="subscreen"><div class="sub-top"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Directorio</h2></div>'
-        + '<div class="sub-body" style="gap:10px">'
-        + (state.assignSlot !== null ? '<div class="mono" style="font-size:10.5px;color:var(--green)">ASIGNANDO PRESET '+(state.assignSlot+1)+'</div>' : '')
-        + '<input class="search-inp mono" placeholder="Buscar emisora (rne, nts, jazz...)" value="'+state.dirQuery.replace(/"/g,'&quot;')+'" data-act="dirSearch" />'
-        + list.map((d,i) => '<div class="st-row" style="border-bottom:1px solid rgba(62,64,68,0.45)"><div style="flex:1;min-width:0"><div class="st-title">'+d.name+'</div><div class="st-meta mono">'+d.meta+'</div></div>'
-          + '<button class="key mono" data-save-dir="'+i+'">'+(state.assignSlot!==null?'USAR #'+(state.assignSlot+1):'ASIGNAR')+'</button></div>').join('')
+    if (state.renameWifiId) {
+      html += '<div class="dialog-bg" data-act="closeRename"><div class="dialog" data-stop="1">'
+        + '<div style="font-size:18px">Nombre del altavoz</div>'
+        + '<input class="inp" value="'+esc(state.renameDraft)+'" data-act="renameInp" />'
+        + '<div style="font-size:12px;color:var(--muted)">Se guarda en el propio altavoz.</div>'
+        + '<div style="display:flex;justify-content:flex-end;gap:8px">'
+        + '<button class="key text-btn mono" data-act="closeRename">CANCELAR</button>'
+        + '<button class="key text-btn mono" data-act="saveRename">GUARDAR</button></div>'
         + '</div></div>';
-    } else if (state.screen === 'alarm') {
-      const days = ['L','M','X','J','V','S','D'];
-      html += '<div class="subscreen"><div class="sub-top" style="justify-content:space-between"><div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Despertador</h2></div><button class="key mono '+(state.alarmOn?'on-green':'')+'" data-act="alarmToggle"><span class="pilot '+(state.alarmOn?'green':'')+'"></span>'+(state.alarmOn?'ON':'OFF')+'</button></div>'
-        + '<div class="sub-body">'
-        + '<div class="rds" style="align-items:center;padding:20px;gap:12px">'
-        + '<div class="mono" style="font-size:44px;font-weight:500">'+String(state.alarmH).padStart(2,'0')+':'+String(state.alarmM).padStart(2,'0')+'</div>'
-        + '<div style="display:flex;gap:8px"><button class="key mono" data-alarm="-15">-15m</button><button class="key mono" data-alarm="15">+15m</button><button class="key mono" data-alarm="60">+1h</button></div></div>'
-        + '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">'
-        + days.map((d,i) => '<button class="key mono '+(state.alarmDays[i]?'on-green':'')+'" style="padding:0" data-aday="'+i+'">'+d+'</button>').join('')
-        + '</div>'
-        + '<div class="mono" style="font-size:12px;color:var(--muted)">'+st.name+' · '+currentDeviceName()+'</div>'
-        + '</div></div>';
-    } else if (state.screen === 'settings') {
-      html += '<div class="subscreen"><div class="sub-top"><button class="icon-btn" data-nav="main" aria-label="Volver">'+SVG_BACK+'</button><h2>Ajustes</h2></div>'
-        + '<div class="sub-body">'
-        + '<section><div class="sec mono" style="padding:0 0 8px"><span>APARIENCIA</span><hr/></div>'
-        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
-        + '<button class="key mono '+(state.theme==='dark'?'on-green':'')+'" data-theme="dark"><span class="pilot '+(state.theme==='dark'?'green':'')+'"></span>OSCURO</button>'
-        + '<button class="key mono '+(state.theme==='light'?'on-green':'')+'" data-theme="light"><span class="pilot '+(state.theme==='light'?'green':'')+'"></span>CLARO</button></div></section>'
-        + '<section><div class="sec mono" style="padding:0 0 8px"><span>PRIVACIDAD</span><hr/></div>'
-        + '<p class="prose">Sin cuentas, sin analítica, sin anuncios y sin informes de errores. La app solo habla con tu altavoz en la red local y, al comprobar o resolver una emisora, con el servidor de esa emisora. Tus emisoras se guardan solo en este móvil.</p></section>'
-        + '<section><div class="sec mono" style="padding:0 0 8px"><span>CÓMO FUNCIONA</span><hr/></div>'
-        + '<p class="prose">El altavoz descarga el stream él mismo: después de pulsar una emisora puedes cerrar la app. Se controla con la API local de Bose (puerto 8090) y su reproductor UPnP (puerto 8091). La app solo da por buena la reproducción cuando el altavoz confirma que suena.</p></section>'
-        + '<section><div class="sec mono" style="padding:0 0 8px"><span>ACERCA DE</span><hr/></div>'
-        + '<p class="prose">SoundTouch Radio 1.24.1. Software libre con licencia MIT. No está afiliado a Bose Corporation; «Bose» y «SoundTouch» son marcas de sus propietarios.</p></section>'
-        + '<section><div class="sec mono" style="padding:0 0 8px"><span>DEMO · AVISO DATOS</span><hr/></div>'
-        + '<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12.5px;color:var(--muted)">Encender testigo DATOS ámbar</span>'
-        + '<button class="key mono '+(state.mobileData?'on-amber':'')+'" data-act="mobileData"><span class="pilot '+(state.mobileData?'amber':'')+'"></span>'+(state.mobileData?'ON':'OFF')+'</button></div></section>'
-        + '</div></div>';
+    }
+
+    if (state.snack) {
+      html += '<div class="snack">'+esc(state.snack)+'</div>';
     }
 
     root.innerHTML = html;
@@ -689,90 +1077,194 @@
   function bind(){
     const root = document.getElementById('app');
     root.onclick = (e) => {
-      const t = e.target.closest('[data-act],[data-bus],[data-preset],[data-edit-slot],[data-sheet],[data-close],[data-nav],[data-pick-bus],[data-pick-bt],[data-pick-wifi],[data-eqp],[data-sleep],[data-save-dir],[data-alarm],[data-aday],[data-theme]');
-      if (!t) { if (state.menuOpen) { state.menuOpen = false; render(); } return; }
-      if (t.dataset.close === 'sheet' && e.target.closest('[data-stop]')) return;
-
-      if (t.dataset.act === 'power') { state.power = !state.power; state.menuOpen = false; render(); return; }
-      if (t.dataset.act === 'menu') { state.menuOpen = !state.menuOpen; render(); return; }
-      if (t.dataset.act === 'playpause' && state.power) { state.playing = !state.playing; render(); return; }
-      if (t.dataset.act === 'stop' && state.power) { state.playing = false; render(); return; }
-      if (t.dataset.act === 'mute' && state.power) { state.muted = !state.muted; render(); return; }
-      if (t.dataset.act === 'cycleBus') {
-        const order = ['PHONE','BLUETOOTH','WIFI'];
-        state.bus = order[(order.indexOf(state.bus)+1)%3]; render(); return;
+      const t = e.target.closest('[data-act],[data-bus],[data-preset],[data-play-id],[data-row-menu],[data-edit-st],[data-assign-st],[data-assign-slot],[data-move-up],[data-move-dn],[data-del-st],[data-sheet],[data-close],[data-nav],[data-pick-bus],[data-pick-bt],[data-pick-wifi],[data-open-rename],[data-sleep-pick],[data-eqp],[data-genre],[data-expand-dir],[data-try-dir],[data-open-dirsave],[data-pick-dirslot],[data-alarm-tab],[data-aday],[data-alarm-st],[data-alarm-step],[data-bt-action],[data-lang],[data-vstep]');
+      if (!t) {
+        if (state.menuOpen || state.rowMenuId) { state.menuOpen = false; state.rowMenuId = null; render(); }
+        return;
       }
-      if (t.dataset.act === 'scan') { startScan(); return; }
-      if (t.dataset.act === 'toggleFine') { state.eqFineOpen = !state.eqFineOpen; render(); return; }
-      if (t.dataset.act === 'alarmToggle') { state.alarmOn = !state.alarmOn; render(); return; }
-      if (t.dataset.act === 'mobileData') { state.mobileData = !state.mobileData; render(); return; }
+      if ((t.dataset.close === 'sheet' || t.dataset.act === 'closeDirSave' || t.dataset.act === 'closeTime' || t.dataset.act === 'closeRename') && e.target.closest('[data-stop]')) return;
+
+      const act = t.dataset.act;
+      if (act === 'power') { state.power = !state.power; state.menuOpen = false; render(); return; }
+      if (act === 'menu') { state.menuOpen = !state.menuOpen; state.rowMenuId = null; render(); return; }
+      if (act === 'playpause' && state.power) { state.playing = !state.playing; render(); return; }
+      if (act === 'stop' && state.power) { state.playing = false; render(); return; }
+      if (act === 'mute' && state.power) { state.muted = !state.muted; render(); return; }
+      if (act === 'cycleBus') { const o=['PHONE','BLUETOOTH','WIFI']; state.bus=o[(o.indexOf(state.bus)+1)%3]; render(); return; }
+      if (act === 'importDemo') { state.menuOpen=false; state.sheet=null; toast('En la app Android abre el selector de archivos JSON / M3U / PLS.'); return; }
+      if (act === 'exportJson') { state.menuOpen=false; toast('Emisoras exportadas (emisoras.json).'); return; }
+      if (act === 'exportM3u') { state.menuOpen=false; toast('Emisoras exportadas (emisoras.m3u).'); return; }
+      if (act === 'newStation') { state.sheet=null; state.editId=null; state.editName=''; state.editUrl=''; state.editProbe=null; state.screen='editor'; render(); return; }
+      if (act === 'toggleSleepFade') { state.sleepFade=!state.sleepFade; render(); return; }
+      if (act === 'startSleep') { state.sleepSec=state.sleepChoice*60; state.sheet=null; render(); return; }
+      if (act === 'cancelSleep') { state.sleepSec=0; state.sheet=null; render(); return; }
+      if (act === 'toggleFine') { state.eqFineOpen=!state.eqFineOpen; render(); return; }
+      if (act === 'clearDir') { state.dirQuery=''; render(); return; }
+      if (act === 'cycleCountry') { state.dirCountry = state.dirCountry==='ES' ? null : 'ES'; render(); return; }
+      if (act === 'toggleCompat') { state.dirCompat=!state.dirCompat; render(); return; }
+      if (act === 'closeDirSave') { state.dirSaveTarget=null; render(); return; }
+      if (act === 'confirmDirSave') {
+        const d = state.dirSaveTarget;
+        if (d) {
+          let ex = state.stations.find(s => s.name.toLowerCase()===d.name.toLowerCase());
+          if (!ex) {
+            ex = { id:'st_'+Date.now(), name:d.name, meta:d.codec+' · '+d.br+' kbps', url:d.url };
+            state.stations.push(ex);
+          }
+          if (state.dirSaveSlot !== null) state.presets[state.dirSaveSlot] = ex.id;
+          toast(state.dirSaveSlot !== null ? d.name+' en el preset '+(state.dirSaveSlot+1) : d.name+' guardada');
+        }
+        state.dirSaveTarget=null; render(); return;
+      }
+      if (act === 'saveEditor') {
+        const u = state.editUrl.trim(); if (!u.startsWith('http')) return;
+        const n = state.editName.trim() || u.replace(/^https?:\/\//,'').split('/')[0];
+        if (state.editId) {
+          const ex = stationById(state.editId);
+          if (ex) { ex.name = n; ex.url = u; }
+        } else {
+          state.stations.push({ id:'st_'+Date.now(), name:n, meta:'MP3 · 128 kbps', url:u });
+        }
+        state.screen='main'; toast('Emisora guardada'); return;
+      }
+      if (act === 'probeEditor') { state.editProbe='Responde · audio/mpeg · 128 kbps'; render(); return; }
+      if (act === 'tryEditor') { state.power=true; state.playing=true; toast('Probando stream en '+currentDeviceName()); return; }
+      if (act === 'alarmToggle') { if (state.alarmTab===1) state.onceOn=!state.onceOn; else state.alarmOn=!state.alarmOn; render(); return; }
+      if (act === 'openTime') { state.timeDialog=true; render(); return; }
+      if (act === 'closeTime') { state.timeDialog=false; render(); return; }
+      if (act === 'cycleOnceDate') { const opts=['Mañana','Jueves, 24 dic','Viernes, 25 dic']; state.onceDate=opts[(opts.indexOf(state.onceDate)+1)%opts.length]; render(); return; }
+      if (act === 'alarmFade') { if (state.alarmTab===1) state.onceFade=!state.onceFade; else state.alarmFade=!state.alarmFade; render(); return; }
+      if (act === 'testAlarm') { state.power=true; state.playing=true; toast('Probando despertador en '+state.wifiDevices[0].name); return; }
+      if (act === 'scan') { startScan(); return; }
+      if (act === 'btAndroidSettings') { toast('Abre los ajustes Bluetooth de Android.'); return; }
+      if (act === 'pairNearby') { toast('Emparejando con DV2_38182B27E5AA…'); return; }
+      if (act === 'checkSpeaker') { toast('SoundTouch 10 verificado (API 8090 + UPnP 8091 OK).'); return; }
+      if (act === 'checkManualIp') { toast(state.manualIp ? 'Comprobando '+state.manualIp+'…' : 'Introduce una IP primero.'); return; }
+      if (act === 'toggleDiagSpeaker') { state.diagShowSpeaker=!state.diagShowSpeaker; render(); return; }
+      if (act === 'copyReport') { toast('Informe copiado al portapapeles.'); return; }
+      if (act === 'testRedirect') { state.diagBridgeOn=true; toast('Redirección HTTPS verificada con SoundTouch 10.'); return; }
+      if (act === 'toggleBridge') { state.diagBridgeOn=!state.diagBridgeOn; render(); return; }
+      if (act === 'runBench') { toast('Probando banco de 6 formatos en SoundTouch 10…'); return; }
+      if (act === 'toggleDyn') { state.dynamicColor=!state.dynamicColor; state.theme=state.dynamicColor?'light':'dark'; render(); return; }
+      if (act === 'toggleSetBridge') { state.httpsBridge=!state.httpsBridge; render(); return; }
+      if (act === 'toggleMultiroom') { state.multiroom=!state.multiroom; render(); return; }
+      if (act === 'restoreSeeds') {
+        INITIAL_STATIONS.forEach(s => { if (!state.stations.some(x => x.id===s.id)) state.stations.push(Object.assign({}, s)); });
+        toast('Emisoras precargadas restauradas.'); return;
+      }
+      if (act === 'closeRename') { state.renameWifiId=null; render(); return; }
+      if (act === 'saveRename') {
+        const w = state.wifiDevices.find(x => x.id===state.renameWifiId);
+        if (w && state.renameDraft.trim()) w.name = state.renameDraft.trim();
+        state.renameWifiId=null; render(); return;
+      }
 
       if (t.dataset.bus) { state.bus = t.dataset.bus; render(); return; }
-      if (t.dataset.preset !== undefined) { tunePreset(Number(t.dataset.preset)); return; }
-      if (t.dataset.editSlot !== undefined) { state.assignSlot = Number(t.dataset.editSlot); state.screen = 'directory'; render(); return; }
+      if (t.dataset.preset !== undefined) {
+        const sid = state.presets[Number(t.dataset.preset)];
+        if (sid) tuneStation(sid);
+        return;
+      }
+      if (t.dataset.playId) { tuneStation(t.dataset.playId); return; }
+      if (t.dataset.rowMenu) { state.rowMenuId = state.rowMenuId===t.dataset.rowMenu ? null : t.dataset.rowMenu; state.menuOpen=false; render(); return; }
+      if (t.dataset.editSt) {
+        const s = stationById(t.dataset.editSt); state.rowMenuId=null;
+        if (s) { state.editId=s.id; state.editName=s.name; state.editUrl=s.url; state.editProbe=null; state.screen='editor'; render(); }
+        return;
+      }
+      if (t.dataset.assignSt) { state.assignStationId=t.dataset.assignSt; state.rowMenuId=null; state.sheet='assign'; render(); return; }
+      if (t.dataset.assignSlot !== undefined) {
+        const idx = Number(t.dataset.assignSlot);
+        state.presets[idx] = state.assignStationId; state.sheet=null;
+        const s = stationById(state.assignStationId);
+        toast((s?s.name:'Emisora')+' en el preset '+(idx+1)); return;
+      }
+      if (t.dataset.moveUp !== undefined) {
+        const i = Number(t.dataset.moveUp); state.rowMenuId=null;
+        if (i>0) { const tmp=state.stations[i-1]; state.stations[i-1]=state.stations[i]; state.stations[i]=tmp; }
+        render(); return;
+      }
+      if (t.dataset.moveDn !== undefined) {
+        const i = Number(t.dataset.moveDn); state.rowMenuId=null;
+        if (i<state.stations.length-1) { const tmp=state.stations[i+1]; state.stations[i+1]=state.stations[i]; state.stations[i]=tmp; }
+        render(); return;
+      }
+      if (t.dataset.delSt) {
+        const id = t.dataset.delSt; state.rowMenuId=null;
+        state.stations = state.stations.filter(s => s.id!==id);
+        state.presets = state.presets.map(pid => pid===id ? null : pid);
+        render(); return;
+      }
       if (t.dataset.sheet) {
         if (t.dataset.sheet === 'eq' && (!state.power || state.bus === 'WIFI')) return;
         if (t.dataset.sheet === 'sleep' && (!(state.power && state.playing) && state.sleepSec === 0)) return;
-        state.sheet = t.dataset.sheet; state.menuOpen = false; render(); return;
+        state.sheet = t.dataset.sheet; state.menuOpen=false; state.rowMenuId=null; render(); return;
       }
-      if (t.dataset.close === 'sheet') { state.sheet = null; render(); return; }
-      if (t.dataset.nav) { state.screen = t.dataset.nav; state.menuOpen = false; if (state.screen==='main') state.assignSlot = null; render(); return; }
-      if (t.dataset.pickBus) { state.bus = t.dataset.pickBus; state.sheet = null; render(); return; }
-      if (t.dataset.pickBt) { state.btDevice = t.dataset.pickBt; state.bus = 'BLUETOOTH'; state.sheet = null; render(); return; }
-      if (t.dataset.pickWifi !== undefined) { state.bus = 'WIFI'; state.selectedWifi = Number(t.dataset.pickWifi); state.sheet = null; render(); return; }
+      if (t.dataset.close === 'sheet') { state.sheet=null; render(); return; }
+      if (t.dataset.nav) { state.screen=t.dataset.nav; state.menuOpen=false; state.sheet=null; state.rowMenuId=null; render(); return; }
+      if (t.dataset.pickBus) { state.bus=t.dataset.pickBus; state.sheet=null; render(); return; }
+      if (t.dataset.pickBt) {
+        const d = state.btDevices.find(x => x.name===t.dataset.pickBt);
+        if (d) { d.connected=true; state.btSelected=d.name; state.bus='BLUETOOTH'; state.sheet=null; render(); }
+        return;
+      }
+      if (t.dataset.pickWifi !== undefined) { state.bus='WIFI'; state.selectedWifi=Number(t.dataset.pickWifi); state.sheet=null; render(); return; }
+      if (t.dataset.openRename) {
+        const w = state.wifiDevices.find(x => x.id===t.dataset.openRename);
+        if (w) { state.renameWifiId=w.id; state.renameDraft=w.name; render(); }
+        return;
+      }
+      if (t.dataset.sleepPick !== undefined) { state.sleepChoice=Number(t.dataset.sleepPick); render(); return; }
       if (t.dataset.eqp) {
-        const k = t.dataset.eqp;
-        state.eqProfile = k; state.eqBands = EQ_PRESETS[k].slice(); render(); return;
+        const k = t.dataset.eqp; state.eqProfile=k;
+        if (EQ_PRESETS[k]) state.eqBands = EQ_PRESETS[k].slice();
+        render(); return;
       }
-      if (t.dataset.sleep !== undefined) {
-        const m = Number(t.dataset.sleep);
-        state.sleepChoice = m; state.sleepSec = m * 60; render(); return;
+      if (t.dataset.genre) { state.dirGenre = state.dirGenre===t.dataset.genre ? null : t.dataset.genre; render(); return; }
+      if (t.dataset.expandDir) { state.dirExpanded = state.dirExpanded===t.dataset.expandDir ? null : t.dataset.expandDir; render(); return; }
+      if (t.dataset.tryDir) { state.power=true; state.playing=true; toast('Probando '+t.dataset.tryDir+' en '+currentDeviceName()); return; }
+      if (t.dataset.openDirsave) { state.dirSaveTarget=DIRECTORY.find(x => x.name===t.dataset.openDirsave); state.dirSaveSlot=null; render(); return; }
+      if (t.dataset.pickDirslot !== undefined) { state.dirSaveSlot = t.dataset.pickDirslot==='none' ? null : Number(t.dataset.pickDirslot); render(); return; }
+      if (t.dataset.alarmTab !== undefined) { state.alarmTab=Number(t.dataset.alarmTab); render(); return; }
+      if (t.dataset.aday !== undefined) { const i=Number(t.dataset.aday); state.alarmDays[i]=!state.alarmDays[i]; render(); return; }
+      if (t.dataset.alarmSt) { if (state.alarmTab===1) state.onceStationId=t.dataset.alarmSt; else state.alarmStationId=t.dataset.alarmSt; render(); return; }
+      if (t.dataset.alarmStep !== undefined) {
+        const d = Number(t.dataset.alarmStep);
+        if (state.alarmTab===1) { const m=(state.onceH*60+state.onceM+d+1440)%1440; state.onceH=Math.floor(m/60); state.onceM=m%60; }
+        else { const m=(state.alarmH*60+state.alarmM+d+1440)%1440; state.alarmH=Math.floor(m/60); state.alarmM=m%60; }
+        render(); return;
       }
-      if (t.dataset.saveDir !== undefined) {
-        const q = state.dirQuery.toLowerCase();
-        const list = DIRECTORY.filter(d => d.name.toLowerCase().includes(q) || d.meta.toLowerCase().includes(q));
-        const picked = list[Number(t.dataset.saveDir)];
-        if (picked) {
-          const idx = state.assignSlot !== null ? state.assignSlot : state.activePreset;
-          const parts = picked.meta.split('·').slice(1).join('·').trim();
-          state.presets[idx] = { name: picked.name, meta: parts || picked.meta };
-          state.activePreset = idx; state.playing = true; state.power = true;
-          state.assignSlot = null; state.screen = 'main'; render();
+      if (t.dataset.btAction !== undefined) {
+        const d = state.btDevices[Number(t.dataset.btAction)];
+        if (d) {
+          if (d.connected) { state.btSelected=d.name; state.bus='BLUETOOTH'; state.screen='main'; render(); }
+          else { d.connected=true; toast(d.name+' conectado.'); }
         }
         return;
       }
-      if (t.dataset.alarm !== undefined) {
-        const delta = Number(t.dataset.alarm);
-        let mins = (state.alarmH*60 + state.alarmM + delta + 1440) % 1440;
-        state.alarmH = Math.floor(mins/60); state.alarmM = mins%60; render(); return;
-      }
-      if (t.dataset.aday !== undefined) {
-        const i = Number(t.dataset.aday); state.alarmDays[i] = !state.alarmDays[i]; render(); return;
-      }
-      if (t.dataset.theme) { state.theme = t.dataset.theme; render(); return; }
+      if (t.dataset.lang !== undefined) { state.language=t.dataset.lang; render(); return; }
+      if (t.dataset.vstep !== undefined) { state.volumeStep=Number(t.dataset.vstep); render(); return; }
     };
 
     const volEl = root.querySelector('[data-act="vol"]');
-    if (volEl) {
-      volEl.oninput = (e) => {
-        state.volume = fracToVol(Number(e.target.value)/1000);
-        if (state.muted) state.muted = false;
-        render();
-      };
-    }
+    if (volEl) volEl.oninput = (e) => { state.volume = fracToVol(Number(e.target.value)/1000); if (state.muted) state.muted=false; render(); };
+    const aVolEl = root.querySelector('[data-act="alarmVol"]');
+    if (aVolEl) aVolEl.oninput = (e) => { if (state.alarmTab===1) state.onceVol=Number(e.target.value); else state.alarmVol=Number(e.target.value); render(); };
     root.querySelectorAll('[data-eqb]').forEach(el => {
-      el.oninput = (e) => {
-        state.eqBands[Number(el.dataset.eqb)] = Number(e.target.value);
-        state.eqProfile = '';
-        render();
-      };
+      el.oninput = (e) => { state.eqBands[Number(el.dataset.eqb)]=Number(e.target.value); state.eqCustom=true; state.eqProfile='MÍO'; render(); };
     });
-    const srch = root.querySelector('[data-act="dirSearch"]');
-    if (srch) {
-      srch.focus();
-      srch.setSelectionRange(srch.value.length, srch.value.length);
-      srch.oninput = (e) => { state.dirQuery = e.target.value; render(); };
-    }
+    const bindInput = (sel, key, refocus) => {
+      const el = root.querySelector(sel);
+      if (!el) return;
+      if (refocus) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch(_){} }
+      el.oninput = (e) => { state[key] = e.target.value; if (refocus) render(); };
+    };
+    bindInput('[data-act="dirSearch"]', 'dirQuery', true);
+    bindInput('[data-act="editName"]', 'editName', false);
+    bindInput('[data-act="editUrl"]', 'editUrl', false);
+    bindInput('[data-act="manualIp"]', 'manualIp', false);
+    bindInput('[data-act="diagUrl"]', 'diagHttpsUrl', false);
+    bindInput('[data-act="renameInp"]', 'renameDraft', false);
   }
 
   render();
