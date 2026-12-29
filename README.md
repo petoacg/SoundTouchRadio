@@ -2,43 +2,74 @@
 
 *[Leer en español](README.es.md)*
 
-Free Android app (MIT licence) to play internet radio on a **Bose SoundTouch** over your home Wi-Fi, without the Bose cloud (shut down on 6 May 2026), no accounts and no intermediate servers. It also plays on **the phone itself**, on headphones or on Bluetooth speakers.
+**Free, cloud-free internet radio for Android (MIT licence).**
 
-| Radio | This phone | Sound | Alarm clock | Station search |
-|---|---|---|---|---|
-| ![](docs/capturas/en-radio-1.19.png) | ![](docs/capturas/en-phone-1.19.png) | ![](docs/capturas/en-sound-1.19.png) | ![](docs/capturas/en-alarm-1.19.png) | ![](docs/capturas/en-search-1.19.png) |
+Created in response to the Bose SoundTouch cloud shutdown (6 May 2026) so speakers keep working with no accounts or third-party servers. It goes well beyond Bose: play on **Bose SoundTouch Wi-Fi speakers** over your local network, on **any Bluetooth speaker or headphones**, or directly on **your Android phone**, with **worldwide stations** and your **own custom stream URL library**.
 
-<sub>Version 1.19.0. Screenshots rendered from the app's real components with sample data. The app is available in **English and Spanish**: it follows the phone's language, and on Android 13+ you can pick it in Settings → Appearance → Language.</sub>
+- **[Download APK v1.24.1](../../releases/tag/v1.24.1)** (Android 8 or later)
+- **[Try the interactive web demo](https://petoacg.github.io/SoundTouchRadio/)**
+- **[Installation guide (Spanish)](INSTALAR.md)**
 
 ## Features
-- **Radio on the SoundTouch:** the speaker streams the station by itself; you can close the app and it keeps playing. A station only counts as playing once the speaker confirms it.
-- **10 presets** of its own, preloaded Spanish stations (Onda Cero, RNE, RNE Clásica, RNE Radio 3, RNE Radio 5, Cadena SER, COPE, esRadio) and **search** in the open directory [radio-browser.info](https://www.radio-browser.info).
-- **HTTPS stations:** SoundTouch rejects HTTPS URLs sent directly, but it follows redirects. The app uses the station's HTTP version or a **redirect bridge** on the phone (audio does not go through the phone).
-- **This phone:** play on the phone, headphones or Bluetooth, with a per-output **equalizer**. Also on mobile data.
-- Weekly and one-off **alarm clock**, **sleep timer**, fine **low-volume control** for night use and lock-screen controls.
-- **Wi-Fi setup** of a factory-reset SoundTouch, without the Bose app.
-- **Diagnostics:** real speaker state, request log and a shareable report without personal data.
+
+- **Wi-Fi speakers (Bose SoundTouch):** the speaker streams directly via the local API (ports `8090`/`8091`); you can close the app and playback continues. A station only shows as playing once the speaker confirms `PLAY_STATE`.
+- **Phone, headphones & Bluetooth:** listen on your Android phone, wired headphones, or **any Bluetooth speaker/headphones**, on Wi-Fi or mobile data, with native **HTTPS and HLS** playback, lock-screen controls and auto-pause on disconnect.
+- **Worldwide stations:** built-in search powered by the open [radio-browser.info](https://www.radio-browser.info) directory, with filters for country, genre and speaker compatibility.
+- **Custom stream URL library:** add, edit, reorder, import and export stations (`JSON`, `M3U`, `PLS`). Includes **10 presets** and 8 preloaded Spanish stations (Onda Cero, RNE, RNE Clásica, RNE Radio 3, RNE Radio 5, Cadena SER, COPE, esRadio).
+- **HTTPS stations on SoundTouch:** SoundTouch rejects direct `https://` URLs, but follows redirects. The app uses an HTTP stream when available or a lightweight **local redirect bridge** on your phone (audio never relays through the phone).
+- **Per-output equalizer:** 4 quick presets (`Neutral`, `Voice`, `Bass`, `Night`) plus a 5-band custom EQ (`Custom`) saved independently for each phone/Bluetooth output.
+- **Alarm clock & sleep timer:** **weekly** and **one-off** alarms with gradual fade-in, plus a sleep timer with fade-out.
+- **Wi-Fi setup without the Bose app:** wizard to reconnect a factory-reset SoundTouch to your home network.
+- **Built-in diagnostics:** real speaker status, request log and a privacy-safe report ready to share (MAC and IP masked).
+
+## Instrument design & physical interaction
+
+SoundTouch Radio is a **restrained homage to 1980s–90s broadcast gear, receivers and studio mixing consoles** — not a caricature or skeuomorphic imitation. There are no faux brushed-metal textures, 3D knobs, glass reflections, LCD glow or 7-segment fonts; only flat schematic geometry, fixed silk-screened typography (`IBM Plex Mono`) and the mechanical predictability of real audio hardware.
+
+- **Faders you push, never teleport:** the volume bar enforces night safety by ignoring taps on the empty track (no accidental volume blasts in the dark). It only engages when you grab the cap (`±24 dp`) and moves relatively (`dragTo`) along a **quadratic curve** (`volume = 100 · p²`, inverse `p = √(v/100)`), giving low listening levels roughly **3× more physical travel** than a linear slider.
+- **Overdamped spring physics:** both the volume fader and the 3-detent output selector (`PHONE · BT · WI-FI`, which supports fast flick gestures via velocity tracking) settle with an **overdamped spring** (`dampingRatio = 0.88`, `stiffness = 600`) — crisp, interruptible, and free of loose bounce, with subtle haptic feedback (`TextHandleMove`) across detents.
+- **Strict mechanical continuity (controls never move on their own):** pressing `MUTE` kills local gain and extinguishes the 20 LED scale pilots while keeping the physical cap and dimmed readout exactly where you left them. Powering off (`⏻`), pausing, or disconnecting Bluetooth never shifts a slider or switch by itself.
+- **Fixed geometry & immutable key engraving:** just like engraved hardware keys, action labels never rewrite themselves when state changes (`USE`, `MUTE`, `SLEEP`, `EQ`, `SCAN`, `BRIDGE`, `SHOW`, `COMPAT.`). State lives in the indicator pilot, never in shifting layout or mutating text.
+- **The power button (`⏻`) & mains standby pilot:** when launched cold (with nothing playing), the front panel wakes dimmed. The only lit element is the tiny indicator inside `⏻` in **muted warm ivory** (`#D8D4C8` dark / `#7B786E` light) — like the mains-connected standby LED of an amplifier plugged into the wall. Turning power on shifts it to green and restores full contrast across the board.
+- **Strict LED pilot semantics:**
+  - **Green** (`#8BD5A2` dark / `#2A6F47` light): confirmed live signal or active state only (`ON AIR`, power on, connected output, active preset).
+  - **Warm ivory** (`#D8D4C8` / `#7B786E`): reserved exclusively for the mains-standby pilot on `⏻` when off.
+  - **Amber** (`#FFB870` / `#7A4600`): wait and technical notices (`STANDBY`, `MUTE`, `DATA`, `https`, and high-output warning ≥ 80 / top 2 ring segments).
+  - **Red**: errors and destructive actions only.
+  - **Neutral grey & recessed cavity**: unlit pilots render as a subtle recessed lens instead of disappearing.
+- **Optical LED inertia & GPU micro-travel:** pilots and backlit contoured borders (`1 dp` with subtle inner contour) transition with optical LED inertia (`90 ms` attack / `140 ms` decay). Keys use GPU-only micro-travel (`scale 0.97`, `100 ms` press / `160 ms` release, `cubic-bezier(0.23, 1, 0.32, 1)`) and asymmetric screen transitions (`200 ms` enter / `130 ms` exit). All motion drops instantly to `0 ms` when system "Remove animations" is enabled.
 
 ## Install
-- **APK:** download it from [Releases](../../releases) and install it (Android 8 or later). Step-by-step guide (Spanish): [INSTALAR.md](INSTALAR.md).
-- **Build:** open the folder in Android Studio, or run `./gradlew assembleDebug` (JDK 17). `./gradlew test` runs the 118 tests, including a simulated speaker.
 
-## What has been verified
-With a **SoundTouch 10 (firmware 27.0.6)** and a **Pixel 10 (Android 17)**, without a Bose account:
-- linking, confirmed playback, pause, volume, power on and standby;
-- Wi-Fi setup after a factory reset, without the Bose app;
-- HTTPS stations via redirect, still playing after force-closing the app;
-- "This phone" over Bluetooth and on mobile data.
+1. Download **`SoundTouchRadio-1.24.1.apk`** from the [latest release](../../releases/latest).
+2. Open it on your Android device (8.0 or later), allow installation from that source if prompted, and install.
+3. Step-by-step guide (Spanish): [INSTALAR.md](INSTALAR.md).
 
-Other SoundTouch models share the same local API (Bose "SoundTouch API WebServices") and should work, but they are untested. Full manual checklist (Spanish): [COMPROBACIONES.md](COMPROBACIONES.md).
+### Build from source
+
+Open the project in Android Studio or run with JDK 17:
+
+```bash
+./gradlew assembleDebug
+./gradlew test   # 116 unit tests, including a simulated speaker
+```
+
+## Compatibility
+
+| Device | Status |
+|---|---|
+| Any Android 8+ phone, wired headphones or Bluetooth speaker | **Supported** (local Media3 / ExoPlayer) |
+| Bose SoundTouch 10 (firmware 27.0.6) | **Verified** (linking, playback, HTTPS redirect, volume, alarm, sleep timer and Wi-Fi setup) |
+| SoundTouch 20, 30, 300, Portable, Wave, SA-5 | Share the same local Bose API; untested with this app |
+
+*Note:* the speaker's physical preset buttons relied on the Bose cloud and cannot be controlled locally.
 
 ## Privacy
-No analytics, ads, accounts or remote crash reporting. The app only talks to your speaker on the local network, to the station's server and, when you search, to radio-browser.info. The redirect bridge listens on port 8765 of your local Wi-Fi and only answers redirects to the stations you play.
 
-## Contributing
-Using it with another SoundTouch model or phone? Open an [issue](../../issues/new/choose) with the "Otro modelo" (other model) template. For bugs, paste the text from Diagnóstico → **Copiar informe** (it hides your MAC and IP). Translations are welcome: Spanish strings live in `app/src/main/res/values/strings.xml`, English in `values-en/`; add `values-xx/strings.xml` for another language. See [CONTRIBUTING.md](CONTRIBUTING.md) (Spanish) and [CHANGELOG.md](CHANGELOG.md) (Spanish).
-
-Not affiliated with Bose Corporation. "Bose" and "SoundTouch" are trademarks of their respective owners.
+- No accounts, analytics, ads or remote crash reporting.
+- Stations, presets and settings stay solely on your device.
+- Network traffic goes strictly to your local speaker, the station you play, and `radio-browser.info` when you search.
 
 ## Licence
-MIT. See [LICENSE](LICENSE).
+
+Open source under the [MIT](LICENSE) licence. Not affiliated with Bose Corporation; "Bose" and "SoundTouch" are trademarks of their respective owners.
