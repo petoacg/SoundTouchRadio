@@ -10,6 +10,23 @@ Nació como respuesta al cierre de la nube de Bose SoundTouch (6 de mayo de 2026
 - **[Probar demo interactiva en el navegador](https://petoacg.github.io/SoundTouchRadio/)**
 - **[Guía de instalación paso a paso](INSTALAR.md)**
 
+<!-- CAPTURAS-START -->
+<p align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="docs/capturas/01-radio-wifi.png" width="230" alt="Consola principal reproduciendo en Bose SoundTouch 10"><br><sub><b>Radio al aire</b> · Wi-Fi y 10 presets</sub></td>
+      <td align="center"><img src="docs/capturas/02-salidas.png" width="230" alt="Selector de salida de audio: móvil, Bluetooth y Wi-Fi"><br><sub><b>Salida de audio</b> · Móvil, BT y Wi-Fi</sub></td>
+      <td align="center"><img src="docs/capturas/03-apagado-standby.png" width="230" alt="Consola en reposo con piloto marfil en el botón de encendido"><br><sub><b>Reposo (⏻)</b> · Piloto de red y fader fijo</sub></td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/capturas/04-buscar-emisoras.png" width="230" alt="Buscador mundial de emisoras radio-browser.info"><br><sub><b>Buscar emisoras</b> · radio-browser.info</sub></td>
+      <td align="center"><img src="docs/capturas/05-sonido-eq.png" width="230" alt="Ecualizador de 5 bandas independiente por salida"><br><sub><b>Sonido (EQ)</b> · 5 bandas por salida</sub></td>
+      <td align="center"><img src="docs/capturas/06-despertador.png" width="230" alt="Despertador semanal y puntual con radio"><br><sub><b>Despertador</b> · Semanal y una vez</sub></td>
+    </tr>
+  </table>
+</p>
+<!-- CAPTURAS-END -->
+
 ## Qué hace
 
 - **Radio en altavoces Wi-Fi (Bose SoundTouch):** el altavoz descarga la emisora por sí mismo mediante la API local (puertos `8090`/`8091`); puedes cerrar la app y sigue sonando. Solo marca «sonando» cuando el propio altavoz confirma `PLAY_STATE`.

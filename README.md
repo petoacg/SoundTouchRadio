@@ -10,6 +10,23 @@ Created in response to the Bose SoundTouch cloud shutdown (6 May 2026) so speake
 - **[Try the interactive web demo](https://petoacg.github.io/SoundTouchRadio/)**
 - **[Installation guide (Spanish)](INSTALAR.md)**
 
+<!-- CAPTURAS-START -->
+<p align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="docs/capturas/01-radio-wifi.png" width="230" alt="Main console playing on Bose SoundTouch 10"><br><sub><b>On air</b> · Wi-Fi &amp; 10 presets</sub></td>
+      <td align="center"><img src="docs/capturas/02-salidas.png" width="230" alt="Audio output selector: phone, Bluetooth and Wi-Fi"><br><sub><b>Audio output</b> · Phone, BT &amp; Wi-Fi</sub></td>
+      <td align="center"><img src="docs/capturas/03-apagado-standby.png" width="230" alt="Standby panel with warm-ivory mains pilot inside power button"><br><sub><b>Standby (⏻)</b> · Mains pilot &amp; fixed fader</sub></td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/capturas/04-buscar-emisoras.png" width="230" alt="Worldwide station search powered by radio-browser.info"><br><sub><b>Station search</b> · radio-browser.info</sub></td>
+      <td align="center"><img src="docs/capturas/05-sonido-eq.png" width="230" alt="5-band per-output equalizer"><br><sub><b>Sound (EQ)</b> · 5 bands per output</sub></td>
+      <td align="center"><img src="docs/capturas/06-despertador.png" width="230" alt="Weekly and one-off radio alarm clock"><br><sub><b>Alarm clock</b> · Weekly &amp; one-off</sub></td>
+    </tr>
+  </table>
+</p>
+<!-- CAPTURAS-END -->
+
 ## Features
 
 - **Wi-Fi speakers (Bose SoundTouch):** the speaker streams directly via the local API (ports `8090`/`8091`); you can close the app and playback continues. A station only shows as playing once the speaker confirms `PLAY_STATE`.
