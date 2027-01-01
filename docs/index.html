@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<title>SoundTouch Radio v1.24.1 — Demo Interactiva</title>
-<meta name="description" content="Réplica interactiva fiel de SoundTouch Radio v1.24.1 con todas las pantallas y hojas reales." />
-<meta property="og:title" content="SoundTouch Radio v1.24.1 — Demo Interactiva" />
-<meta property="og:description" content="Prueba todas las pantallas reales de SoundTouch Radio v1.24.1 directamente desde el navegador." />
+<title>SoundTouch Radio v1.24.2 — Demo Interactiva</title>
+<meta name="description" content="Réplica interactiva fiel de SoundTouch Radio v1.24.2 con todas las pantallas y hojas reales." />
+<meta property="og:title" content="SoundTouch Radio v1.24.2 — Demo Interactiva" />
+<meta property="og:description" content="Prueba todas las pantallas reales de SoundTouch Radio v1.24.2 directamente desde el navegador." />
 <style>
   :root {
     --backdrop: #0d0e10;
@@ -205,7 +205,9 @@
   .plus-btn {
     width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--outline); background: transparent;
     color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    transition: transform 160ms cubic-bezier(0.23,1,0.32,1);
   }
+  .plus-btn:active { transform: scale(0.96); transition-duration: 100ms; }
   .presets {
     padding: 0 8px 4px; width: 100%; max-width: 560px; margin: 0 auto;
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 0;
@@ -237,13 +239,22 @@
   .st-row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 64px; padding: 6px 0; }
   .st-main { flex: 1; min-width: 0; border: none; background: transparent; padding: 0; display: flex; align-items: center; gap: 0; text-align: left; color: var(--ink); cursor: pointer; }
   .st-dot-slot { width: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .st-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--green); }
-  .st-dot.dim { background: var(--notch); }
+  .st-dot {
+    width: 8px; height: 8px; border-radius: 1px; flex-shrink: 0; display: inline-block;
+    background: var(--green); border: 1px solid var(--green);
+    transition: background-color 90ms cubic-bezier(0.23,1,0.32,1), border-color 90ms cubic-bezier(0.23,1,0.32,1);
+  }
+  .st-dot.dim {
+    background: var(--lowest); border: 1px solid rgba(142,144,147,0.55);
+    transition-duration: 140ms;
+  }
+  .light .st-dot.dim { border-color: rgba(117,119,122,0.55); }
+  .st-dot.err { background: var(--error); border-color: var(--error); }
   .st-num { width: 20px; margin-left: 6px; font-size: 14px; font-weight: 500; color: var(--muted); flex-shrink: 0; text-align: right; }
   .st-num.on { color: var(--ink); }
   .st-title { font-size: 16px; font-weight: 400; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .st-meta { font-size: 12px; color: var(--muted); margin-top: 1px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Docked bottom console (exact NowPlayingPanel.kt v1.24.1) */
+  /* Docked bottom console (exact NowPlayingPanel.kt v1.24.2) */
   .dock {
     flex-shrink: 0; background: var(--panel);
     border-top: 1px solid var(--dock-border); border-left: 1px solid var(--dock-border); border-right: 1px solid var(--dock-border);
@@ -264,7 +275,8 @@
   .rds-meta { font-size: 12px; line-height: 16px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rds-ann { display: flex; gap: 7px; margin-top: 5px; font-size: 8.5px; letter-spacing: 0.06em; color: var(--dim); }
   .rds-ann span { display: inline-flex; align-items: center; gap: 4px; }
-  .rds-ann span.lit-g { color: var(--ink); }
+  .rds-ann span.lit-g { color: var(--green); }
+  .rds-ann span.lit-s { color: rgba(var(--amber-rgb), 0.62); }
   .rds-ann span.lit-a { color: var(--amber); }
   .tr-pair { display: flex; gap: 6px; margin-left: 8px; flex-shrink: 0; }
   .tr-btn {
@@ -284,7 +296,8 @@
   @keyframes grillePulse { from { opacity: 0.72; } to { opacity: 1; } }
   .grille.playing i[data-lit="1"] { animation: grillePulse 1400ms ease-in-out infinite alternate; }
   @media (prefers-reduced-motion: reduce) {
-    .key, .tr-btn, .sw-btn, .pilot, .bus-cap, .visor-btn, .fader-cap, .v-cap, .scanbar div { transition-duration: 0ms !important; }
+    .key, .tr-btn, .sw-btn, .pilot, .st-dot, .plus-btn, .eq-acc, .bus-cap, .visor-btn, .fader-cap, .v-cap, .scanbar div { transition-duration: 0ms !important; }
+    .subscreen { animation: none !important; }
     .grille.playing i[data-lit="1"] { animation: none !important; opacity: 1 !important; }
   }
   .vol-row { display: flex; align-items: center; margin-top: 10px; }
@@ -344,10 +357,12 @@
     color: var(--ink); width: 100%; text-align: left; cursor: pointer;
   }
   .sh-div { border: none; border-top: 1px solid var(--hair); margin: 4px 0; opacity: 0.55; }
+  @keyframes fadeInScreen { from { opacity: 0; } to { opacity: 1; } }
   .subscreen {
     position: absolute; inset: 0; z-index: 35; background: var(--chassis);
     display: flex; flex-direction: column; overflow: hidden;
     padding-top: env(safe-area-inset-top);
+    animation: fadeInScreen 200ms cubic-bezier(0.23,1,0.32,1);
   }
   @media (min-width: 520px) { .subscreen { top: 28px; padding-top: 0; } }
   .sub-top { height: 54px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
@@ -371,11 +386,17 @@
   .day-c.on { background: var(--preset); color: var(--ink); border: 2px solid var(--ink); }
   .bank { display: grid; gap: 8px; }
   .eq-acc {
-    height: 46px; width: 100%; border-radius: 4px; background: var(--chassis);
-    border: 1px solid var(--hair); color: var(--ink); padding: 0 14px;
+    height: 46px; width: 100%; border-radius: 4px; background: transparent;
+    border: 1px solid rgba(142,144,147,0.72); color: var(--ink); padding: 0 14px;
     display: flex; align-items: center; justify-content: space-between; font-size: 15px; cursor: pointer;
+    transition: transform 160ms cubic-bezier(0.23,1,0.32,1), border-color 140ms cubic-bezier(0.23,1,0.32,1), box-shadow 140ms cubic-bezier(0.23,1,0.32,1);
   }
-  .eq-acc.open { border-color: rgba(var(--green-rgb), var(--contour-a)); }
+  .eq-acc:active { transform: scale(0.985); transition-duration: 100ms; }
+  .eq-acc.open {
+    border-color: rgba(var(--green-rgb), var(--contour-a));
+    box-shadow: inset 0 0 0 0.5px rgba(var(--green-rgb), var(--contour-in));
+    transition-duration: 90ms;
+  }
   .eq-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-top: 6px; text-align: center; }
   .eq-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .v-wrap { position: relative; height: 160px; width: 42px; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize; }
@@ -418,7 +439,7 @@
 </head>
 <body>
 <div class="stage">
-  <div class="banner mono"><b>SOUNDTOUCH RADIO v1.24.1</b> · RÉPLICA INTERACTIVA COMPLETA</div>
+  <div class="banner mono"><b>SOUNDTOUCH RADIO v1.24.2</b> · RÉPLICA INTERACTIVA COMPLETA</div>
   <div class="phone">
     <div id="app" class="screen"></div>
   </div>
@@ -511,9 +532,10 @@
     // SearchScreen
     dirQuery: '',
     dirCountry: 'ES',
-    dirCompat: false,
+    dirCompat: true,
     dirGenre: null,
     dirExpanded: null,
+    dirTrialName: null,
     dirSaveTarget: null,
     dirSaveSlot: null,
     // StationEditorScreen
@@ -567,8 +589,16 @@
   function stationById(id){ return state.stations.find(s => s.id === id) || null; }
   function currentDeviceName(){
     if (state.bus === 'PHONE') return 'Pixel 10';
-    if (state.bus === 'BLUETOOTH') return state.btSelected;
+    if (state.bus === 'BLUETOOTH') {
+      const conn = state.btDevices.find(d => d.connected && d.name === state.btSelected) || state.btDevices.find(d => d.connected);
+      return conn ? conn.name : 'Sin BT';
+    }
     return (state.wifiDevices[state.selectedWifi] || state.wifiDevices[0]).name;
+  }
+  function isCurrentDeviceReady(){
+    if (state.bus === 'PHONE') return true;
+    if (state.bus === 'BLUETOOTH') return state.btDevices.some(d => d.connected);
+    return state.wifiDevices.length > 0;
   }
   function currentBusTag(){ return state.bus === 'PHONE' ? 'MÓV' : state.bus === 'BLUETOOTH' ? 'BT' : 'WI-FI'; }
 
@@ -665,7 +695,12 @@
       + '<span class="t-lbl mono" style="left:'+(volToFrac(50)*100).toFixed(2)+'%;transform:translateX(-50%)">50</span>'
       + '<span class="t-lbl mono" style="right:0">100</span>';
 
-    const rdsText = !state.power ? 'Apagado' : state.muted ? (isPlaying ? 'Sonando · '+st.meta : 'Silenciado') : (isPlaying && !state.tuning ? 'Sonando · '+st.meta : 'En espera');
+    const sleepMin = state.sleepSec > 0 ? Math.max(1, Math.ceil(state.sleepSec / 60)) : null;
+    const sleepSuffix = sleepMin ? ' · se apaga en ' + sleepMin + ' min' : '';
+    const rdsText = !state.power
+      ? 'Apagado'
+      : (isPlaying && !state.tuning ? 'Sonando · ' + st.meta + sleepSuffix : 'En espera' + sleepSuffix);
+    const deviceReady = isCurrentDeviceReady();
 
     let html = ''
       + '<div class="status mono"><span>19:01</span><span class="cam"></span><span>5G · 94%</span></div>'
@@ -707,7 +742,7 @@
       + '<div class="bus-cap '+(!state.power?'off':(isPlaying?'lit':''))+'" data-bus-cap="1" style="left:calc(16px + '+busFrac+' * (100% - 32px));background:'+(state.power?'var(--ink)':'var(--outline)')+'"><span></span></div>'
       + '</div></div>'
       + '<button class="visor-btn" data-sheet="output">'
-      + '<span class="pilot '+(state.power?'green':'')+'" style="width:6px;height:6px"></span>'
+      + '<span class="pilot '+(state.power&&deviceReady?'green':'')+'" style="width:6px;height:6px"></span>'
       + '<span class="tag mono">'+currentBusTag()+'</span>'
       + '<span class="visor-name mono">'+esc(currentDeviceName())+'</span>'
       + '</button></div>'
@@ -732,7 +767,7 @@
           const cur = isPlaying && state.activeStationId === p.id;
           return '<div class="st-row">'
             + '<button class="st-main" data-play-id="'+p.id+'">'
-            + '<span class="st-dot-slot">'+(cur?'<span class="st-dot"></span>':'')+'</span>'
+            + '<span class="st-dot-slot"><span class="st-dot '+(cur?'':'dim')+'"></span></span>'
             + '<span class="st-num mono '+(cur?'on':'')+'">'+(pNum>=0?(pNum+1):'')+'</span>'
             + '<div style="min-width:0;flex:1;padding-left:16px"><div class="st-title">'+esc(p.name)+'</div><div class="st-meta mono">'+esc(p.meta)+'</div></div>'
             + '</button>'
@@ -757,7 +792,7 @@
       + '<div class="rds-meta mono">'+esc(rdsText)+'</div>'
       + '<div class="rds-ann mono">'
       + '<span class="'+(isPlaying&&!state.tuning?'lit-g':'')+'"><i class="pilot solid '+(isPlaying&&!state.tuning?'green':'')+'"></i>AIRE</span>'
-      + '<span class="'+(state.power&&(state.tuning||!state.playing)?'lit-a':'')+'"><i class="pilot solid '+(state.power&&(state.tuning||!state.playing)?'amber':'')+'"></i>ESPERA</span>'
+      + '<span class="'+(state.power&&(state.tuning||!state.playing)?'lit-s':'')+'"><i class="pilot solid '+(state.power&&(state.tuning||!state.playing)?'amber':'')+'" style="'+(state.power&&(state.tuning||!state.playing)?'opacity:0.62':'')+'"></i>ESPERA</span>'
       + '<span class="'+(state.power&&state.mobileData?'lit-a':'')+'"><i class="pilot solid '+(state.power&&state.mobileData?'amber':'')+'"></i>DATOS</span>'
       + '</div></div>'
       + '<div class="tr-pair">'
@@ -780,7 +815,7 @@
 
       + '<div class="np-keys">'
       + '<button class="key mono '+(state.power&&state.muted?'on-amber':'')+'" data-act="mute" '+(state.power?'':'disabled')+'><span class="pilot '+(state.power&&state.muted?'amber':(state.power?'':'dim'))+'"></span>MUTE</button>'
-      + '<button class="key mono '+(state.power&&state.sleepSec>0?'on-green':'')+'" data-sheet="sleep" '+(sleepAvail?'':'disabled')+'><span class="pilot '+(state.power&&state.sleepSec>0?'green':(sleepAvail?'':'dim'))+'"></span>'+(state.sleepSec>0?fmtTime(state.sleepSec):'SLEEP')+'</button>'
+      + '<button class="key mono '+(state.power&&state.sleepSec>0?'on-green':'')+'" data-sheet="sleep" '+(sleepAvail?'':'disabled')+'><span class="pilot '+(state.power&&state.sleepSec>0?'green':(sleepAvail?'':'dim'))+'"></span>SLEEP</button>'
       + '<button class="key mono '+(eqAvail&&eqMod?'on-green':'')+'" data-sheet="eq" '+(eqAvail?'':'disabled')+'><span class="pilot '+(eqAvail&&eqMod?'green':(eqAvail?'':'dim'))+'"></span>EQ</button>'
       + '</div></div>';
 
@@ -811,7 +846,7 @@
               + '<button class="sh-row" style="padding:4px 0;flex:1" data-pick-wifi="'+i+'">'
               + '<span class="radio-sq '+(act?'on':'')+'"></span>'
               + '<div style="flex:1;min-width:0"><div style="font-size:16px;line-height:22px">'+esc(w.name)+'</div><div class="mono" style="font-size:12.5px;line-height:18px;color:var(--muted)">'+esc(w.type)+' · '+esc(w.host)+'</div></div></button>'
-              + '<button class="key mono" style="min-height:30px;padding:6px 12px;font-size:11.5px" data-open-rename="'+w.id+'">REN.</button></div>';
+              + '<button class="key mono" style="width:78px;min-height:30px;padding:6px 8px;font-size:11.5px" data-open-rename="'+w.id+'">NOMBRE</button></div>';
           }).join('')
         + '</div></div>';
     } else if (state.sheet === 'add') {
@@ -905,12 +940,14 @@
         + genres.map(g => '<button class="key mono '+(state.dirGenre===g?'on-green':'')+'" data-genre="'+g+'"><span class="pilot '+(state.dirGenre===g?'green':'')+'"></span>'+g+'</button>').join('')
         + '</div><hr class="sh-div" style="margin:0"/>'
         + '<div class="sub-body" style="gap:2px;padding-top:4px">'
+        + (list.length > 0 ? '<div class="mono" style="font-size:11.5px;color:var(--muted);padding:6px 0 8px">'+list.filter(d=>!d.https).length+' http · '+list.filter(d=>d.https).length+' solo https (se prueban por http) · datos de radio-browser.info</div>' : '')
         + (list.length === 0 ? '<p class="prose" style="padding:16px 0">Sin resultados para ese filtro.</p>' : list.map((d,i) => {
             const open = state.dirExpanded === d.name;
             const saved = state.stations.some(s => s.name.toLowerCase() === d.name.toLowerCase());
+            const trialLit = state.dirTrialName === d.name && state.power && state.playing;
             return '<div style="border-bottom:1px solid rgba(62,64,68,0.45);padding:10px 0">'
-              + '<button class="st-main" style="width:100%" data-expand-dir="'+esc(d.name)+'">'
-              + '<span class="st-dot-slot">'+(saved?'<span class="st-dot"></span>':'')+'</span>'
+              + '<button class="st-main" style="width:100%;gap:12px" data-expand-dir="'+esc(d.name)+'">'
+              + '<span class="st-dot '+(trialLit?'':'dim')+'"></span>'
               + '<div style="flex:1;min-width:0"><div class="st-title">'+esc(d.name)+'</div>'
               + '<div class="st-meta mono">'+d.cc+' · '+d.codec+(d.https?' · https':'')+' · '+d.br+' kbps <span style="font-family:sans-serif">· '+esc(d.tags)+'</span></div></div>'
               + (saved ? '<span style="font-size:11.5px;color:var(--muted)">Guardada</span>' : '')
@@ -1069,7 +1106,7 @@
         + '<div class="kv-row"><span class="kv-k">Formato</span><span class="kv-v mono">'+esc(st.meta)+'</span></div>'
         + '</div>'
         + '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px">'
-        + '<button class="key mono" style="height:36px" data-act="toggleDiagSpeaker">'+(state.diagShowSpeaker?'OCULTAR EL SOUNDTOUCH':'VER EL SOUNDTOUCH')+'</button>'
+        + '<button class="key mono '+(state.diagShowSpeaker?'on-green':'')+'" style="height:36px" data-act="toggleDiagSpeaker"><span class="pilot '+(state.diagShowSpeaker?'green':'')+'"></span>VER</button>'
         + (state.diagShowSpeaker ? '<div style="width:100%;padding:8px 0;display:flex;flex-direction:column;gap:4px">'
           + '<div class="kv-row"><span class="kv-k">Nombre</span><span class="kv-v">'+esc(sp.name)+'</span></div>'
           + '<div class="kv-row"><span class="kv-k">Modelo</span><span class="kv-v mono">'+esc(sp.type)+' · '+esc(sp.host)+'</span></div>'
@@ -1084,7 +1121,7 @@
         + '<button class="key mono" style="align-self:flex-start;height:36px" data-act="testRedirect">PROBAR REDIRECCIÓN</button>'
         + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'
         + '<div style="display:flex;align-items:center;gap:10px"><span class="st-dot '+(state.diagBridgeOn?'':'dim')+'"></span><span style="font-size:13.5px">'+(state.diagBridgeOn?'Activado y verificado con tu altavoz.':'Puente desactivado.')+'</span></div>'
-        + '<button class="key mono" data-act="toggleBridge">'+(state.diagBridgeOn?'DESACTIVAR':'ACTIVAR')+'</button></div>'
+        + '<button class="key mono '+(state.diagBridgeOn?'on-green':'')+'" data-act="toggleBridge"><span class="pilot '+(state.diagBridgeOn?'green':'')+'"></span>PUENTE</button></div>'
         + '<div class="sec mono" style="padding:0"><span>BANCO DE PRUEBAS DE FORMATOS</span><hr/></div>'
         + '<p class="prose" style="color:var(--ink)">Reproduce cada URL en el altavoz, anota si llega a sonar y pasa a la siguiente.</p>'
         + '<textarea class="inp-area mono" readonly>'+state.stations.slice(0,6).map(s=>s.url).join('\n')+'</textarea>'
@@ -1122,7 +1159,7 @@
         + '<div class="sec mono" style="padding:0"><span>CÓMO FUNCIONA</span><hr/></div>'
         + '<p class="prose" style="color:var(--ink)">El altavoz descarga el stream él mismo: después de pulsar una emisora puedes cerrar la app. Se controla con la API local de Bose (puerto 8090) y su reproductor UPnP (puerto 8091). La app solo da por buena la reproducción cuando el altavoz confirma que suena.</p>'
         + '<div class="sec mono" style="padding:0"><span>ACERCA DE</span><hr/></div>'
-        + '<p class="prose" style="color:var(--ink)">SoundTouch Radio 1.24.1. Software libre con licencia MIT. No está afiliado a Bose Corporation; «Bose» y «SoundTouch» son marcas de sus propietarios.</p>'
+        + '<p class="prose" style="color:var(--ink)">SoundTouch Radio 1.24.2. Software libre con licencia MIT. No está afiliado a Bose Corporation; «Bose» y «SoundTouch» son marcas de sus propietarios.</p>'
         + '<p class="prose" style="color:var(--ink)">MIT License — Se concede permiso, de forma gratuita, a cualquier persona que obtenga una copia de este software para usarlo, copiarlo, modificarlo, fusionarlo, publicarlo, distribuirlo, sublicenciarlo y/o venderlo, con la condición de incluir el aviso de copyright y este permiso. EL SOFTWARE SE PROPORCIONA «TAL CUAL», SIN GARANTÍA DE NINGÚN TIPO. Texto completo en el archivo LICENSE del proyecto.</p>'
         + '</div></div>';
     }
@@ -1157,7 +1194,13 @@
       if ((t.dataset.close === 'sheet' || t.dataset.act === 'closeDirSave' || t.dataset.act === 'closeTime' || t.dataset.act === 'closeRename') && e.target.closest('[data-stop]')) return;
 
       const act = t.dataset.act;
-      if (act === 'power') { state.power = !state.power; state.menuOpen = false; render(); return; }
+      if (act === 'power') {
+        state.power = !state.power;
+        if (!state.power) { state.playing = false; state.tuning = false; }
+        state.menuOpen = false;
+        render();
+        return;
+      }
       if (act === 'menu') { state.menuOpen = !state.menuOpen; state.rowMenuId = null; render(); return; }
       if (act === 'playpause' && state.power) { state.playing = !state.playing; render(); return; }
       if (act === 'stop' && state.power) { state.playing = false; render(); return; }
@@ -1293,7 +1336,7 @@
       }
       if (t.dataset.genre) { state.dirGenre = state.dirGenre===t.dataset.genre ? null : t.dataset.genre; render(); return; }
       if (t.dataset.expandDir) { state.dirExpanded = state.dirExpanded===t.dataset.expandDir ? null : t.dataset.expandDir; render(); return; }
-      if (t.dataset.tryDir) { state.power=true; state.playing=true; toast('Probando '+t.dataset.tryDir+' en '+currentDeviceName()); return; }
+      if (t.dataset.tryDir) { state.power=true; state.playing=true; state.dirTrialName=t.dataset.tryDir; toast('Probando '+t.dataset.tryDir+' en '+currentDeviceName()); return; }
       if (t.dataset.openDirsave) { state.dirSaveTarget=DIRECTORY.find(x => x.name===t.dataset.openDirsave); state.dirSaveSlot=null; render(); return; }
       if (t.dataset.pickDirslot !== undefined) { state.dirSaveSlot = t.dataset.pickDirslot==='none' ? null : Number(t.dataset.pickDirslot); render(); return; }
       if (t.dataset.alarmTab !== undefined) { state.alarmTab=Number(t.dataset.alarmTab); render(); return; }
