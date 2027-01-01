@@ -6,7 +6,7 @@
 
 Created in response to the Bose SoundTouch cloud shutdown (6 May 2026) so speakers keep working with no accounts or third-party servers. It goes well beyond Bose: play on **Bose SoundTouch Wi-Fi speakers** over your local network, on **any Bluetooth speaker or headphones**, or directly on **your Android phone**, with **worldwide stations** and your **own custom stream URL library**.
 
-- **[Download APK v1.24.2](../../releases/tag/v1.24.2)** (Android 8 or later)
+- **[Download APK v1.24.3](../../releases/tag/v1.24.3)** (Android 8 or later)
 - **[Try the interactive web demo](https://petoacg.github.io/SoundTouchRadio/)**
 - **[Installation guide (Spanish)](INSTALAR.md)**
 
@@ -58,7 +58,7 @@ SoundTouch Radio is a **restrained homage to 1980s–90s broadcast gear, receive
 
 ## Install
 
-1. Download **`SoundTouchRadio-1.24.2.apk`** from the [latest release](../../releases/latest).
+1. Download **`SoundTouchRadio-1.24.3.apk`** from the [latest release](../../releases/latest).
 2. Open it on your Android device (8.0 or later), allow installation from that source if prompted, and install.
 3. Step-by-step guide (Spanish): [INSTALAR.md](INSTALAR.md).
 

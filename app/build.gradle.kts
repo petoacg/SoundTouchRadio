@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.soundtouchradio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 48
-        versionName = "1.24.2"
+        versionCode = 49
+        versionName = "1.24.3"
     }
 
     signingConfigs {

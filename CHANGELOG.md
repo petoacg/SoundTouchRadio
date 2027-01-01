@@ -1,5 +1,10 @@
 # Historial de cambios
 
+- **1.24.3**: **preparación completa para F-Droid e IzzyOnDroid.**
+  - Desactivado el bloque `dependenciesInfo` en el APK/Bundle release para builds limpios y reproducibles sin metadatos de Google Play.
+  - Añadida la estructura completa `fastlane/metadata/android/` en español e inglés (descripciones, notas de versión, icono 512×512, gráfica promocional Braun 1024×500 y capturas reales).
+  - Demo web interactiva alineada con los cambios de diseño y física de la app.
+
 - **1.24.2**: **pulido técnico, coherencia Braun y APK más ligero.**
   - **Estética y física de instrumento:** pilotos cuadrados con cavidad física e inercia óptica LED (`90 / 140 ms`) unificados en toda la app (incluidas `EMISORAS` y `Buscar emisoras`), inercia óptica LED en el testigo marfil/verde de `⏻`, micro-tacto GPU en `+`, rótulo `NOMBRE` en «Salida de audio», serigrafía neutra en la carátula de pantalla de bloqueo y actualización en caliente de «Quitar animaciones».
   - **Rendimiento y APK ligero:** eliminada la dependencia `material-icons-extended` sustituyendo los 2 únicos iconos usados por vectores propios; compresión de carátula fuera del hilo principal y caché de `PanelArt` respetada al ajustar el volumen.
