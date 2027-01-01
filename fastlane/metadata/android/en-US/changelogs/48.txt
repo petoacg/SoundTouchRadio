@@ -1,0 +1,4 @@
+• Unified square Braun pilots with recessed cavities and LED optical inertia across all screens.
+• Lighter APK: removed unused material-icons-extended dependency.
+• Background battery & reliability improvements for local playback, sleep timer, WebSocket reconnection, and HTTPS redirect bridge.
+• Lock-screen artwork serigraphy polish and live reduced-motion updates.

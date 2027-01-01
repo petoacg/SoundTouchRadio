@@ -1,0 +1,15 @@
+Radio por internet libre y sin nube para Android, inspirada en los equipos de estudio y radiodifusión de los años 80 y 90.
+
+Nacida tras el cierre de la nube de Bose SoundTouch, permite escuchar emisoras en tus altavoces Wi-Fi Bose SoundTouch por red local y también directamente en tu móvil Android, auriculares o cualquier altavoz Bluetooth.
+
+Funciones principales:
+• Control local de Bose SoundTouch: usa la API local del altavoz (puertos 8090/8091) sin nube ni cuentas. El altavoz descarga el stream directamente y la app confirma el estado real de reproducción.
+• Móvil, auriculares y Bluetooth: reproductor local Media3 ExoPlayer con soporte nativo de HTTPS y HLS, controles en pantalla de bloqueo y pausa automática al desconectar.
+• Buscador mundial de emisoras: consulta el directorio abierto radio-browser.info con filtros por país, género y compatibilidad.
+• Biblioteca propia de URLs: añade, edita, ordena, importa y exporta emisoras (JSON, M3U, PLS) con 10 presets.
+• Puente de redirección HTTPS para SoundTouch: resuelve variantes HTTP o arranca emisoras solo HTTPS mediante una redirección 302 local en tu Wi-Fi (el audio nunca pasa por el móvil).
+• Ecualizador de 5 bandas por salida: 4 perfiles rápidos (Neutro, Voz, Graves, Noche) y ajuste fino independiente por dispositivo.
+• Despertador y temporizador: alarmas semanal y de una vez con subida gradual de volumen, y temporizador de apagado con desvanecimiento.
+• Asistente Wi-Fi y diagnóstico: conecta un SoundTouch recién restablecido sin la app de Bose e inspecciona el estado real y el registro de peticiones.
+
+Privacidad: sin cuentas, sin analítica, sin anuncios y sin telemetría. Software libre bajo licencia MIT. No afiliada a Bose Corporation.

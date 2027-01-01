@@ -49,6 +49,11 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+    dependenciesInfo {
+        // Requisito F-Droid / IzzyOnDroid: no incrustar bloque cifrado de metadatos de Google Play.
+        includeInApk = false
+        includeInBundle = false
+    }
     testOptions { unitTests.isReturnDefaultValues = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

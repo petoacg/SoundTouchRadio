@@ -1,0 +1,15 @@
+Cloud-free internet radio for Android inspired by 80s–90s studio and broadcast audio gear.
+
+Born after the Bose SoundTouch cloud shutdown, SoundTouch Radio lets you play internet radio stations directly on your Bose SoundTouch Wi-Fi speakers over the local network — and also directly on your Android phone, wired headphones, or any Bluetooth speaker or headset.
+
+Key features:
+• Local Bose SoundTouch control: uses the speaker's local API (ports 8090/8091) with no cloud, accounts, or intermediate audio servers. The speaker fetches the stream directly and confirms real playback state.
+• Phone, headphones & Bluetooth: built-in Media3 ExoPlayer with native HTTPS and HLS support, lock-screen controls, and automatic pause on disconnect.
+• Worldwide station search: integrated search in the open radio-browser.info directory with country, genre, and speaker-compatibility filters.
+• Custom stream library: add, edit, reorder, import, and export stations (JSON, M3U, PLS) with 10 presets.
+• HTTPS redirect bridge for SoundTouch: resolves HTTP variants or starts HTTPS-only streams via a lightweight local 302 redirect on your Wi-Fi (audio never passes through the phone).
+• 5-band equalizer per output: 4 quick profiles (Neutral, Voice, Bass, Night) plus custom 5-band fine tuning saved independently per device.
+• Alarm clock & sleep timer: weekly and one-off radio alarms with gradual volume fade-in, plus sleep timer with fade-out.
+• Wi-Fi setup & diagnostics: configure a reset SoundTouch speaker without the Bose app, and inspect live speaker state and request logs.
+
+Privacy first: no accounts, no analytics, no ads, no crash reporters. Open source under the MIT license. Not affiliated with Bose Corporation.

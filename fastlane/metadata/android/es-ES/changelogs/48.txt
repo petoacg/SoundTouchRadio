@@ -1,0 +1,4 @@
+• Pilotos cuadrados Braun con cavidad física e inercia óptica LED unificados en toda la app.
+• APK más ligero al eliminar la dependencia innecesaria material-icons-extended.
+• Mejoras de batería y fiabilidad en segundo plano para el reproductor local, temporizador, WebSocket y puente HTTPS.
+• Pulido de serigrafía en la carátula de pantalla de bloqueo y actualización en caliente de «Quitar animaciones».
