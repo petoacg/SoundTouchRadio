@@ -173,12 +173,13 @@ Radios de 4/8/12/16/24 dp. Los mandos de reproducción y las teclas de preset so
 ## Components
 
 ### Buttons
-- Botón principal relleno en verde piloto. Una sola acción verde por vista.
-- Botones secundarios en contorno o tonales.
-- Stop: botón circular de 56 dp en verde, desactivado (gris) cuando no hay nada sonando.
+- Teclas rectangulares de radio `4 dp` (`KeyShape`) con serigrafía en IBM Plex Mono y micro-tacto GPU (`0.97`).
+- Teclas activas con acabado **Opción A · Contorno** (`backlitKeySurface`): interior transparente, piloto cuadrado con inercia óptica LED (`90/140 ms`) y contorno fino de `1 dp` (`44 %` oscuro / `62 %` claro) con doble trazo interior (`0,5 dp`).
+- Transporte en el panel: `▶❚❚` y `■`, círculos permanentes de `48 dp` con contorno de `1 dp`; `▶❚❚` enciende su contorno en verde al aire y `■` permanece en tinta clara disponible para detener (nunca verde ni relleno).
 
-### Chips
-- Chip del altavoz activo en la barra superior: luz piloto, nombre y flecha de desplegable. Abre la hoja de altavoces.
+### Módulo de salida (`OutputDeck`)
+- Izquierda (47 %): conmutador deslizante de 3 paradas (`MÓVIL · BT · WI-FI`) con resorte sobreamortiguado (`0.88 / 600`), clic háptico, arrastre/*flick* y toque directo.
+- Derecha (53 %): visor empotrado de tamaño fijo sin flecha `▾`, con piloto cuadrado, etiqueta de bus (`MÓV`, `BT`, `WI-FI`) y nombre del dispositivo real (p. ej. `Pixel 10`, altavoz BT o SoundTouch). Al pulsar abre la hoja unificada «Salida de audio».
 
 ### Cards / Containers
 - Avisos: superficie de 12 dp en tertiaryContainer (aviso) o errorContainer (fallo), con texto de causa y una única acción alineada a la derecha. Sin bordes laterales de color.
@@ -205,10 +206,10 @@ Radios de 4/8/12/16/24 dp. Los mandos de reproducción y las teclas de preset so
 - **Error:** contorno rojo en todos los puntos.
 - Estática con «Quitar animaciones». Tiene descripción para TalkBack.
 
-### Encendido
-- Botón ⏻ de 48 dp en la barra superior, junto al chip del altavoz (el encendido es del altavoz, no de la emisora).
-- Encendido confirmado: relleno **verde** (misma semántica que la luz piloto). En reposo: contorno gris. Cambiando: anillo de progreso, no se puede pulsar, y el panel dice «Encendiendo…» o «Pasando a reposo…» con la rejilla en barrido. Sin conexión: desactivado.
-- Sin diálogo de confirmación (se deshace con otro toque); un aviso breve confirma el resultado.
+### Encendido (`⏻`)
+- Tecla permanente de 48 dp en la barra superior en las tres salidas (`MÓVIL`, `BT`, `WI-FI`), con piloto cuadrado interior e inercia óptica LED (`90/140 ms`).
+- Encendido confirmado: piloto **verde** y contorno retroiluminado (Opción A · Contorno). En reposo/apagado (*mains standby*): piloto **marfil cálido tenue** (`#D8D4C8` oscuro / `#7B786E` claro) y contorno neutro. Cambiando: anillo de progreso, no se puede pulsar. Sin conexión en Wi-Fi: desactivado (si no hay ningún altavoz vinculado, pulsar abre «Vincular»).
+- Sin diálogo de confirmación (se deshace con otro toque).
 
 ### Configurar la Wi-Fi
 - Asistente de cinco pasos con la misma lista de luces piloto que la vinculación (componente `StepList` compartido).
@@ -241,10 +242,10 @@ Radios de 4/8/12/16/24 dp. Los mandos de reproducción y las teclas de preset so
 - Siempre se abren desplegadas del todo. El margen inferior es el mayor entre la barra de navegación de la ventana principal y la de la hoja, más 16 dp.
 
 ### Temporizador
-- Botón de luna (`Bedtime`) en la fila del volumen: contorno si está inactivo; relleno tonal si hay un temporizador activo. **Nunca verde:** el temporizador es del móvil, no lo confirma el altavoz.
-- Hoja «Apagar en…»: chips de filtro con 15/30/45/60/90 min en cifras tabulares, un interruptor para la bajada gradual y un único botón verde «Iniciar».
-- Estado en el panel: «Sonando · se apaga en 23 min». El tiempo restante sustituye al códec para no cortarse.
-- Durante la bajada final, la rejilla se apaga sola porque refleja el volumen real.
+- Tecla rotulada `SLEEP` en la tira inferior del panel (compacta a la izquierda junto a `MUTE` y `EQ`): contorno neutro si está inactiva; piloto verde y contorno retroiluminado si hay un temporizador activo.
+- Hoja «Apagar en…»: banco de teclas `SegmentedKeyBank` con 15/30/45/60/90 min en cifras tabulares, interruptor de bajada gradual y acción «Iniciar».
+- Estado en el panel: «Sonando · se apaga en 23 min».
+- Durante la bajada final, la rejilla refleja el volumen real.
 
 ### Vista ancha (≥ 600 dp)
 - Izquierda (45 %): «Ahora suena» como tarjeta (24 dp en las cuatro esquinas) y debajo el teclado. Derecha (55 %): emisoras.
@@ -257,10 +258,10 @@ Radios de 4/8/12/16/24 dp. Los mandos de reproducción y las teclas de preset so
   2. estado · formato · temporizador (Plex Mono), una sola línea;
   3. **pilotos rotulados** (cuadradito de 7 dp y rótulo en mono de 9 sp): **AIRE** (verde), **ESPERA** (ámbar tenue) y, con «Este móvil», **DATOS** (ámbar). Nunca aparecen ni desaparecen: se encienden o quedan apagados.
 - Si una línea no cabe, se **desplaza despacio** (22 dp/s, 2 s de espera, 4 s entre pasadas), como el rótulo de un display de matriz de puntos. Con «Quitar animaciones», puntos suspensivos.
-- Tres franjas fijas (1.14.0):
-  1. rejilla de 56 dp, ventana de lectura y **transporte** en huecos fijos ([❚❚/▶] y ■, círculos de contorno de 1 dp; solo ■ se rellena en verde si hay algo que parar). Un mando se desactiva, no desaparece;
+- Tres franjas fijas (1.14.0; consolidadas en 1.24.x):
+  1. rejilla de 56 dp, ventana de lectura y **transporte** en huecos fijos (`▶❚❚` y `■`, círculos de `48 dp` con contorno de 1 dp; `▶❚❚` ilumina su contorno en verde al aire y `■` queda en tinta clara). Un mando se desactiva, no desaparece;
   2. **fader** a todo el ancho con la cifra a la derecha;
-  3. **tira de teclas rotuladas** MUTE · SLEEP · EQ (EQ solo con «Este móvil»): rectángulo de 1 dp y radio de 3 dp, rótulo en Plex Mono y un cuadradito de 5 dp que se enciende si está activa (MUTE en ámbar, SLEEP en tinta).
+  3. **tira de teclas rotuladas** `MUTE · SLEEP · EQ` compactas a la izquierda (permanencia física: `EQ` siempre presente, atenuado en `WI-FI`): rectángulo de 1 dp, rótulo en Plex Mono y piloto cuadrado de 6 dp con inercia óptica LED (`MUTE` en ámbar, `SLEEP` y `EQ` en verde).
 - Animación: solo el latido de la rejilla y el desplazamiento lento del texto. Sin colores nuevos.
 
 ### Volumen (1.8.0; 1.9.0)

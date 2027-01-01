@@ -5,6 +5,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /**
@@ -23,25 +24,30 @@ class RedirectBridge(
     private val onRequest: (path: String, status: Int, startedAt: Long) -> Unit = { _, _, _ -> },
 ) {
     private val targets = ConcurrentHashMap<String, String>()
+    private val pool = Executors.newFixedThreadPool(4) { r -> Thread(r, "redirect-worker").apply { isDaemon = true } }
     @Volatile private var server: ServerSocket? = null
 
     /** Dirección http del móvil que redirige a [httpsUrl], o null si no hay Wi-Fi local o no se pudo abrir el puerto. */
     fun urlFor(httpsUrl: String): String? {
+        if (httpsUrl.any { it == '\r' || it == '\n' }) return null
         val ip = localIp() ?: return null
-        if (!ensureStarted()) return null
+        if (!ensureStarted(ip)) return null
         val id = Integer.toHexString(httpsUrl.hashCode() and 0x7fffffff)
         targets[id] = httpsUrl
         return "http://${ip.hostAddress}:${server?.localPort ?: port}/r/$id"
     }
 
-    @Synchronized private fun ensureStarted(): Boolean {
+    @Synchronized private fun ensureStarted(bindAddress: InetAddress): Boolean {
         if (server?.isClosed == false) return true
-        val s = runCatching { ServerSocket(port) }.recoverCatching { ServerSocket(0) }.getOrNull() ?: return false
+        val s = runCatching { ServerSocket(port, 16, bindAddress) }
+            .recoverCatching { ServerSocket(0, 16, bindAddress) }
+            .recoverCatching { ServerSocket(0) }
+            .getOrNull() ?: return false
         server = s
         thread(name = "redirect-bridge", isDaemon = true) {
             while (!s.isClosed) {
                 val c = runCatching { s.accept() }.getOrNull() ?: break
-                thread(isDaemon = true) { handle(c) }
+                runCatching { pool.execute { handle(c) } }.onFailure { runCatching { c.close() } }
             }
         }
         return true
@@ -71,7 +77,7 @@ class RedirectBridge(
     /** Respuesta HTTP para la línea de petición (separado para poder probarlo sin red). */
     fun respond(requestLine: String): String {
         val m = Regex("""^(GET|HEAD) /r/([0-9a-f]+)(\?\S*)? HTTP/1\.[01]$""").find(requestLine.trim())
-        val target = m?.let { targets[it.groupValues[2]] }
+        val target = m?.let { targets[it.groupValues[2]] }?.takeUnless { it.any { ch -> ch == '\r' || ch == '\n' } }
         return if (target == null) "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
         else "HTTP/1.1 302 Found\r\nLocation: $target\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
     }

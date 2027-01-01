@@ -35,22 +35,22 @@ En un equipo clásico, el estado de la máquina se entiende de un vistazo por su
 
 ### Estado 1 · Apagado (en red / *mains standby*)
 - Es el estado natural al abrir la aplicación en frío (salvo que la radio ya esté sonando en segundo plano, en cuyo caso el aparato refleja su estado real sin cortar el audio).
-- **Solo permanece encendido el piloto del botón `⏻` en ámbar tenue**, como el testigo de corriente de un equipo enchufado a la red eléctrica pero apagado.
+- **Solo permanece encendido el piloto del botón `⏻` en marfil cálido tenue** (`#D8D4C8` en oscuro / `#7B786E` en claro), como el testigo de corriente de un equipo enchufado a la red eléctrica pero apagado.
 - No es oscuridad absoluta, sino un **apagón atenuado del cuadro de mandos**: presets, emisoras, ventana RDS, rejilla, fader y teclas quedan tenues e inactivos, y el texto RDS permanece inmóvil.
 - Siguen operativos `⏻`, el selector físico de salida (`MÓVIL · BT · WI-FI`), el acceso al dispositivo activo y el menú principal.
 
 ### Estado 2 · Encendido en espera (`ESPERA`)
-- Al pulsar `⏻`, el piloto de `⏻` pasa a **verde** y el tablero recupera su contraste pleno.
-- Se enciende el piloto `ESPERA` en **ámbar/ocre tenue** y la rejilla muestra el nivel quieto en ese mismo ámbar.
-- La última emisora sintonizada queda señalada en **ámbar/ocre** (en su preset, en su fila y en el visor RDS): el equipo está listo y sintonizado, pero aún no emite sonido hasta que se pulsa `▶❚❚` o una emisora.
+- Al pulsar `⏻`, el piloto de `⏻` pasa a **verde** con inercia óptica LED y el tablero recupera su contraste pleno.
+- Se enciende el piloto `ESPERA` en **ámbar/ocre tenue**, mientras la rejilla, el fader y los presets permanecen en **gris suave neutro** (limpio y quieto, sin teñir la emisora ni el tablero).
+- El visor RDS muestra la última emisora sintonizada en espera, lista para volver al aire al pulsar `▶❚❚` o cualquier emisora.
 
 ### Estado 3 · Al aire (`AIRE`)
 - Cuando el sonido está confirmado (por el SoundTouch o por el reproductor local):
   - Piloto de `⏻` en **verde**.
   - Piloto `AIRE` en **verde**.
-  - Mando `▶❚❚` iluminado en **verde**.
+  - Mando `▶❚❚` con contorno retroiluminado en **verde** (interior limpio transparente, símbolo en tinta).
   - Mando `■` marcado en **tinta clara** (disponible para detener, sin verde ni rojo).
-  - Emisora activa con anillo segmentado verde en su preset, piloto verde en su fila y rejilla latiendo suavemente al nivel real de volumen.
+  - Emisora activa con anillo segmentado verde en su preset, piloto cuadrado verde en su fila y rejilla latiendo suavemente al nivel real de volumen.
 
 ---
 
@@ -59,20 +59,21 @@ En un equipo clásico, el estado de la máquina se entiende de un vistazo por su
 Cada color tiene una sola responsabilidad y nunca se usa como decoración:
 
 - **Verde Braun**: verdad confirmada y emisión activa (`⏻` encendido, `AIRE`, `▶❚❚` al aire, conexión confirmada).
-- **Ámbar / ocre tenue**: espera y sintonía preparada (`ESPERA`, emisora sintonizada lista para emitir, piloto testigo de `⏻` en apagado).
-- **Ámbar pleno**: avisos técnicos que requieren atención (`DATOS` móviles, `https`, `HLS`, `MUTE`, zona alta del fader desde 80).
+- **Marfil / blanco cálido tenue**: exclusivo testigo de red eléctrica en `⏻` apagado (*mains standby*).
+- **Ámbar / ocre tenue**: estado de espera en el piloto `ESPERA`.
+- **Ámbar pleno**: avisos técnicos que requieren atención (`DATOS` móviles, `https`, `HLS`, `MUTE`, zona alta del fader desde 80 y los dos últimos segmentos de la corona).
 - **Rojo**: exclusivamente fallos/errores o acciones destructivas aisladas (borrar). Nunca se usa como piloto de reposo ni como adorno.
 - **Tinta clara / contorno**: mandos disponibles para la acción inmediata (`■` cuando hay audio, `▶❚❚` en espera, `+`).
-- **Gris atenuado**: mandos inactivos o tablero apagado.
+- **Gris suave neutro**: mandos inactivos, tablero apagado y nivel quieto en detenido/pausa/espera.
 
 ---
 
 ## 5. Física analógica y manejo deliberado
 
-Los controles críticos imitan la **seguridad mecánica** de los mandos físicos para evitar pulsaciones accidentales (especialmente de noche o con una mano):
+Los controles críticos imitan la **seguridad mecánica** y el tacto físico de los mandos de estudio:
 
-- **Fader de volumen**: solo responde al arrastrar su capuchón; tocar en un punto vacío del carril no hace saltar el volumen. Tiene curva logarítmica para dar precisión fina en el tramo bajo nocturno y devuelve clic háptico al cambiar de punto.
-- **Selector de salida de 3 posiciones (`MÓVIL · BT · WI-FI`)**: interruptor deslizante analógico con tres topes grabados, piloto por posición y clic háptico al cruzar cada tope. Requiere deslizar el tirador de forma intencional: un toque fortuito no cambia el altavoz donde suena la radio.
+- **Fader de volumen**: solo responde al arrastrar su capuchón (`±24 dp`) en relativo; tocar en un punto vacío del carril no hace saltar el volumen (seguridad nocturna). Tiene curva cuadrática (`100 · p²`) para dar precisión fina en el tramo bajo nocturno, asienta con resorte sobreamortiguado (`0.88 / 600`) y devuelve clic háptico al cambiar de punto.
+- **Selector de salida de 3 posiciones (`MÓVIL · BT · WI-FI`)**: conmutador deslizante compacto con tres topes grabados, piloto por posición, resorte sobreamortiguado (`0.88 / 600`) y clic háptico al cruzar cada tope. Por su tamaño compacto admite tanto **arrastre / *flick* con velocidad** como **toque directo** en la parada deseada.
 
 ---
 

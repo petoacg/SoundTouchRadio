@@ -17,7 +17,7 @@ class SoundTouchSocket(
     private val onClosed: (Throwable?) -> Unit,
     private val onOpen: () -> Unit = {},
 ) {
-    private var socket: WebSocket? = null
+    @Volatile private var socket: WebSocket? = null
 
     fun open() {
         if (socket != null) return
@@ -28,8 +28,14 @@ class SoundTouchSocket(
         socket = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) = onOpen()
             override fun onMessage(webSocket: WebSocket, text: String) = onEvent(text)
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { socket = null; onClosed(null) }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { socket = null; onClosed(t) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (socket === webSocket) socket = null
+                onClosed(null)
+            }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (socket === webSocket) socket = null
+                onClosed(t)
+            }
         })
     }
 

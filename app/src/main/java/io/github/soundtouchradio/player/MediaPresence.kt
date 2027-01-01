@@ -82,9 +82,9 @@ class MediaPresence(private val context: Context, private val step: () -> Int = 
         val canPause = playing && state.pauseAvailable
         // El volumen entra en la clave a pasos de 5: la carátula del frontal refleja el nivel sin repintar a cada punto.
         val key = "$station|$speaker|$paused|$canPause|${state.volume?.div(5)}"
-        val art = PanelArt.render(app, onAir = !paused, volume = state.volume)
         if (key == lastKey && session.isActive) return
         lastKey = key
+        val art = PanelArt.render(app, onAir = !paused, volume = state.volume)
 
         session.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, station)
@@ -150,6 +150,14 @@ class MediaActionReceiver : BroadcastReceiver() {
             MediaPresence.ACTION_STOP -> ctrl.stopPlayback()
         }
         // Tras la orden, leer el estado real del altavoz: la notificación se corrige o desaparece si ya no suena (1.9.2).
-        c.scope.launch { kotlinx.coroutines.delay(1_500); ctrl.refresh() }
+        val pending = goAsync()
+        c.scope.launch {
+            try {
+                kotlinx.coroutines.delay(1_500)
+                ctrl.refresh()
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }

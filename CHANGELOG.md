@@ -1,5 +1,10 @@
 # Historial de cambios
 
+- **1.24.2**: **pulido técnico, coherencia Braun y APK más ligero.**
+  - **Estética y física de instrumento:** pilotos cuadrados con cavidad física e inercia óptica LED (`90 / 140 ms`) unificados en toda la app (incluidas `EMISORAS` y `Buscar emisoras`), inercia óptica LED en el testigo marfil/verde de `⏻`, micro-tacto GPU en `+`, rótulo `NOMBRE` en «Salida de audio», serigrafía neutra en la carátula de pantalla de bloqueo y actualización en caliente de «Quitar animaciones».
+  - **Rendimiento y APK ligero:** eliminada la dependencia `material-icons-extended` sustituyendo los 2 únicos iconos usados por vectores propios; compresión de carátula fuera del hilo principal y caché de `PanelArt` respetada al ajustar el volumen.
+  - **Fiabilidad y batería:** polling de volumen local acotado a primer plano o reproducción activa, `WAKE_MODE_NETWORK` en ExoPlayer para el temporizador de apagado en móvil, renovación de `WakeLock` en `SleepTimerService`, `goAsync()` en los botones de notificación, protección de reconexión en `SoundTouchSocket`, cancelación limpia y error traducido en `RadioBrowser`, y puente de redirección HTTPS enlazado a la IP Wi-Fi local.
+
 - **1.24.1**: **primera versión estable pública.**
   - Radio sin nube en altavoces Wi-Fi **Bose SoundTouch** (API local `8090`/`8091`, confirmación real de reproducción, puente de redirección HTTPS y asistente Wi-Fi sin la app de Bose).
   - Reproducción directa en el **móvil, auriculares y cualquier altavoz Bluetooth** (Wi-Fi y datos móviles), con soporte HTTPS/HLS y controles en la pantalla de bloqueo.

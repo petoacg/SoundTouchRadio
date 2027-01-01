@@ -366,7 +366,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setHttpsBridge(on: Boolean?) = c.settings.update { it.copy(httpsBridge = on) }
+    fun setHttpsBridge(on: Boolean?) {
+        c.settings.update { it.copy(httpsBridge = on) }
+        if (on == false) c.redirect.stop()
+    }
 
     fun markMediaNotifAsked() = c.settings.update { it.copy(mediaNotifAsked = true) }
     fun setVolumeStep(step: Int) = c.settings.update { it.copy(volumeStep = step.coerceIn(1, 10)) }

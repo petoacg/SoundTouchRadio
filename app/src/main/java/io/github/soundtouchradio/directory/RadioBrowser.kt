@@ -4,6 +4,7 @@ import io.github.soundtouchradio.ui.Txt
 import io.github.soundtouchradio.R
 
 import io.github.soundtouchradio.soundtouch.Http
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -120,8 +121,10 @@ class RadioBrowser(
                     preferred = host
                     return@withContext list
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) { last = e }
         }
-        throw IOException("El directorio de emisoras no responde (${last?.message ?: "sin conexión"}).")
+        throw IOException(Txt.s(R.string.ui_directorio_no_responde, last?.message ?: Txt.s(R.string.ui_sin_conexion_corto)))
     }
 }

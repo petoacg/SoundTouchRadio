@@ -718,7 +718,7 @@
     <string name="ui_salida_sin_bt_sheet">No paired Bluetooth devices. Tap MANAGE to scan and pair.</string>
     <string name="ui_tecla_gestionar">MANAGE</string>
     <string name="ui_tecla_vincular_corto">LINK</string>
-    <string name="ui_tecla_renombrar_corto">REN.</string>
+    <string name="ui_tecla_renombrar_corto">NAME</string>
     <string name="ui_tecla_enlazar">CONNECT</string>
     <string name="ui_tecla_compat">COMPAT.</string>
     <string name="ui_tecla_puente">BRIDGE</string>
@@ -735,4 +735,6 @@
     <string name="ui_probando_en_destino">Testing on %1$s…</string>
     <string name="ui_probar_emisora">Test station</string>
     <string name="ui_sleep_minutos_desc">%1$d minutes</string>
+    <string name="ui_directorio_no_responde">The station directory is not responding (%1$s).</string>
+    <string name="ui_sin_conexion_corto">offline</string>
 </resources>

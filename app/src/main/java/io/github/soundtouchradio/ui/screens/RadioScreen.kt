@@ -27,10 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.withStyle
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -290,7 +286,6 @@ fun RadioScreen(
                             PresetKey(
                                 number = slot + 1, label = st?.name,
                                 playing = poweredOn && st != null && st.id == playingId,
-                                tuned = poweredOn && playingId == null && st != null && st.id == tunedId,
                                 enabled = poweredOn,
                                 level = if (state.muted) 0 else state.volume,
                                 onClick = { if (st != null) vm.playPreset(slot) else presetSlot = slot },
@@ -363,6 +358,7 @@ fun RadioScreen(
                         on = powerState,
                         pending = outputBus == OutputBus.WIFI && state.powerTarget != null,
                         speakerName = powerTargetName,
+                        allowWhenUnknown = outputBus == OutputBus.WIFI && speaker == null,
                         onToggle = { nextOn ->
                             if (outputBus == OutputBus.WIFI && speaker == null) onLink()
                             else vm.setPower(nextOn)
@@ -468,7 +464,7 @@ internal fun StationRow(
         // ya no desaparece cuando la emisora suena: se lee como la tabla de memorias de un receptor.
         leadingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) { if (pilot != null) PilotLight(pilot, size = 8.dp) }
+                Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) { PilotLight(pilot ?: Pilot.OFF, size = 8.dp) }
                 Spacer(Modifier.width(6.dp))
                 Box(Modifier.width(20.dp), contentAlignment = Alignment.CenterEnd) {
                     if (presetNumbers.isNotEmpty()) Text("${presetNumbers.first()}",

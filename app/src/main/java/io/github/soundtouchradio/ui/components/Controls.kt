@@ -416,7 +416,11 @@ fun AddKey(onClick: () -> Unit, description: String, modifier: Modifier = Modifi
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(30.dp).clip(KeyShape).indication(interaction, LocalIndication.current)
+            Modifier
+                .size(30.dp)
+                .tactilePressScale(interaction, enabled = true, pressedScale = 0.96f)
+                .clip(KeyShape)
+                .indication(interaction, LocalIndication.current)
                 .border(1.dp, MaterialTheme.colorScheme.outline, KeyShape),
             contentAlignment = Alignment.Center,
         ) {

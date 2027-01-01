@@ -27,12 +27,14 @@ import io.github.soundtouchradio.playlist.ResolveException
 import io.github.soundtouchradio.playlist.StreamProbe
 import io.github.soundtouchradio.ui.Txt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * «Este móvil» (1.10.0): la radio suena en el teléfono y Android la saca por la salida activa (altavoz del móvil,
@@ -100,6 +102,7 @@ class PhonePlayer(
             .setUserAgent(io.github.soundtouchradio.soundtouch.Http.USER_AGENT)
         ExoPlayer.Builder(app)
             .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(app, http)))
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             setHandleAudioBecomingNoisy(true)          // se desconectan los Edifier o los auriculares → pausa
@@ -121,8 +124,15 @@ class PhonePlayer(
         refreshOutput()
         // También en reposo (1.13.0): el móvil siempre tiene un volumen, y el panel lo muestra aunque no haya emisora.
         refreshVolume()
-        // Volumen multimedia del móvil (0–100 para el panel) y datos móviles, cada segundo mientras haya algo cargado.
-        scope.launch { while (true) { if (isForeground() || _state.value.stationId != null) refreshVolume(); delay(1_000) } }
+        // Volumen multimedia del móvil (0–100 para el panel) y datos móviles: solo en primer plano o con audio activo.
+        scope.launch {
+            while (true) {
+                val ph = _state.value.phase
+                val active = ph is Phase.Playing || ph is Phase.Buffering || ph is Phase.Paused
+                if (isForeground() || active) refreshVolume()
+                delay(1_000)
+            }
+        }
     }
 
     fun setBus(newBus: OutputBus, btAddress: String? = preferredBtAddress, btName: String? = preferredBtName) {
@@ -149,13 +159,16 @@ class PhonePlayer(
             val url = resolved.probe?.takeIf { it.reachable }?.finalUrl ?: resolved.streamUrl
             _state.update { it.copy(phoneUrl = url) }
             val artist = if (bus == OutputBus.BLUETOOTH) (_state.value.btDeviceName ?: Txt.s(io.github.soundtouchradio.R.string.ui_bus_bt)) else (_state.value.phoneOutput ?: Txt.s(io.github.soundtouchradio.R.string.ui_este_movil))
+            val artworkPng = withContext(Dispatchers.Default) {
+                java.io.ByteArrayOutputStream().also { out ->
+                    PanelArt.render(app, onAir = true, volume = _state.value.volume).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                }.toByteArray()
+            }
             runCatching { player.setPreferredAudioDevice(preferredDevice) }
             player.setMediaItem(MediaItem.Builder().setUri(url)
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(req.name).setArtist(artist)
                     // Carátula del frontal (1.16.0) para el reproductor de la persiana y la pantalla de bloqueo.
-                    .setArtworkData(java.io.ByteArrayOutputStream().also { out ->
-                        PanelArt.render(app, onAir = true, volume = _state.value.volume).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-                    }.toByteArray(), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    .setArtworkData(artworkPng, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
                     .build()).build())
             markRouteTransition()
             applyPlayerGain()

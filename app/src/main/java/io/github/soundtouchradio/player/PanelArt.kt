@@ -68,7 +68,7 @@ object PanelArt {
         for ((label, color) in labels) {
             p.color = color ?: APAGADO
             c.drawRect(x, ly - 14f, x + 14f, ly, p)
-            p.color = color ?: (TINTA and 0x99FFFFFF.toInt())
+            p.color = if (color != null) TINTA else (TINTA and 0x99FFFFFF.toInt())
             c.drawText(label, x + 22f, ly, p)
             x += 22f + p.measureText(label) + 28f
         }

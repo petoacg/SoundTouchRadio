@@ -16,17 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Stop
 import io.github.soundtouchradio.ui.components.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -299,7 +295,7 @@ fun NowPlayingPanel(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Stop, contentDescription = Txt.s(R.string.ui_detener), tint = if (canStop) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.45f))
+                    Icon(painterResource(R.drawable.ic_stop), contentDescription = Txt.s(R.string.ui_detener), tint = if (canStop) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.45f))
                 }
             }
             // Física mecánica (1.23.0): recordar el último volumen conocido para que el fader nunca baje solo al apagar.

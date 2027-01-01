@@ -24,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Search
 import io.github.soundtouchradio.ui.components.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -247,7 +246,7 @@ internal fun SearchContent(
                                     expanded = if (open) null else r.stationuuid
                                 },
                                 colors = ListItemDefaults.colors(containerColor = cs.surface),
-                                leadingContent = { Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { if (pilot != null) PilotLight(pilot) } },
+                                leadingContent = { Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { PilotLight(pilot ?: Pilot.OFF, size = 8.dp) } },
                                 headlineContent = { Text(r.name.trim(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 supportingContent = {
                                     // Datos en lectura y las etiquetas en letra normal, con « · » estrecho (1.13.0).

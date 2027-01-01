@@ -729,7 +729,7 @@
     <string name="ui_salida_sin_bt_sheet">Sin dispositivos Bluetooth emparejados. Usa GESTIONAR para buscar y emparejar.</string>
     <string name="ui_tecla_gestionar">GESTIONAR</string>
     <string name="ui_tecla_vincular_corto">VINCULAR</string>
-    <string name="ui_tecla_renombrar_corto">REN.</string>
+    <string name="ui_tecla_renombrar_corto">NOMBRE</string>
     <string name="ui_tecla_enlazar">ENLAZAR</string>
     <string name="ui_tecla_compat">COMPAT.</string>
     <string name="ui_tecla_puente">PUENTE</string>
@@ -746,4 +746,6 @@
     <string name="ui_probando_en_destino">Probando en %1$s…</string>
     <string name="ui_probar_emisora">Probar emisora</string>
     <string name="ui_sleep_minutos_desc">%1$d minutos</string>
+    <string name="ui_directorio_no_responde">El directorio de emisoras no responde (%1$s).</string>
+    <string name="ui_sin_conexion_corto">sin conexión</string>
 </resources>

@@ -20,6 +20,7 @@ import io.github.soundtouchradio.player.SleepState
 import io.github.soundtouchradio.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
@@ -34,6 +35,7 @@ import java.util.Date
  */
 class SleepTimerService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var watchJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -50,15 +52,15 @@ class SleepTimerService : Service() {
             this, NOTIFICATION_ID, notification(initial),
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0,
         )
-        // Wakelock parcial con caducidad: la CPU no se duerme durante la cuenta atrás.
-        if (wakeLock == null) {
-            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SoundTouchRadio:sleep").apply {
+        // Wakelock parcial con caducidad: la CPU no se duerme durante la cuenta atrás (se renueva si se alarga el tiempo).
+        val timeoutMs = (initial.endsAtMillis - System.currentTimeMillis()).coerceAtLeast(0) + 3 * 60_000L
+        val wl = wakeLock ?: (getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SoundTouchRadio:sleep").apply {
                 setReferenceCounted(false)
-                acquire((initial.endsAtMillis - System.currentTimeMillis()).coerceAtLeast(0) + 3 * 60_000L)
-            }
-        }
-        scope.launch {
+            }.also { wakeLock = it }
+        wl.acquire(timeoutMs)
+        watchJob?.cancel()
+        watchJob = scope.launch {
             container.sleep.state.collectLatest { s ->
                 if (s == null) { stopSelf(); return@collectLatest }
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(s))

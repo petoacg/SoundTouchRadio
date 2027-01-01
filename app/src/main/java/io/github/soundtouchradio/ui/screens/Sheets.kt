@@ -260,7 +260,7 @@ fun SpeakerSheet(
                                 label = Txt.s(R.string.ui_tecla_renombrar_corto),
                                 onClick = { renaming = s },
                                 hasPilot = false,
-                                fixedWidth = 64.dp,
+                                fixedWidth = 78.dp,
                                 description = Txt.s(R.string.ui_renombrar_desc, s.name),
                             )
                         },

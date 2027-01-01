@@ -6,7 +6,7 @@
 
 Nació como respuesta al cierre de la nube de Bose SoundTouch (6 de mayo de 2026) para que los altavoces sigan funcionando sin cuentas ni servidores de terceros. Hoy va mucho más allá: funciona con **altavoces Wi-Fi Bose SoundTouch** en tu red local, con **cualquier altavoz o auricular Bluetooth** y directamente en **el propio móvil**, con acceso a **miles de emisoras de todo el mundo** y a tu **propia biblioteca de URLs de stream**.
 
-- **[Descargar APK v1.24.1](../../releases/tag/v1.24.1)** (Android 8 o posterior)
+- **[Descargar APK v1.24.2](../../releases/tag/v1.24.2)** (Android 8 o posterior)
 - **[Probar demo interactiva en el navegador](https://petoacg.github.io/SoundTouchRadio/)**
 - **[Guía de instalación paso a paso](INSTALAR.md)**
 
@@ -58,7 +58,7 @@ SoundTouch Radio es un **homenaje discreto a los equipos de radiodifusión, rece
 
 ## Instalar
 
-1. Descarga **`SoundTouchRadio-1.24.1.apk`** desde la [última release](../../releases/latest).
+1. Descarga **`SoundTouchRadio-1.24.2.apk`** desde la [última release](../../releases/latest).
 2. Ábrela en tu móvil Android (8.0 o posterior), permite instalar apps desde esa fuente si Android lo solicita e instala.
 3. Guía detallada: [INSTALAR.md](INSTALAR.md).
 

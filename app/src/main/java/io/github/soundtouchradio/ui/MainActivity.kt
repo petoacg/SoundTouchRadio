@@ -103,7 +103,8 @@ private fun AppNav(vm: AppViewModel) {
         composable("search") { io.github.soundtouchradio.ui.screens.SearchScreen(vm, snackbar, onBack = { nav.popBackStack() }) }
         composable("station/{id}") { entry ->
             val id = entry.arguments?.getString("id")
-            val existing = vm.stations.value.firstOrNull { it.id == id }
+            val stations by vm.stations.collectAsStateWithLifecycle()
+            val existing = stations.firstOrNull { it.id == id }
             StationEditorScreen(vm, existing, snackbar, onDone = { nav.popBackStack() })
         }
         composable("link") {

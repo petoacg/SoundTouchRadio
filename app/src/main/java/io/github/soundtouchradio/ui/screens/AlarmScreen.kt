@@ -77,7 +77,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.soundtouchradio.data.AlarmSettings
 import io.github.soundtouchradio.data.OnceAlarm
 import java.time.LocalDate
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.PrimaryTabRow
