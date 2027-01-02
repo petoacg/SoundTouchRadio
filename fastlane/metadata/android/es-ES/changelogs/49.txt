@@ -1,2 +1,2 @@
-• Desactivado el bloque dependenciesInfo de Google Play en el APK release para compatibilidad con F-Droid e IzzyOnDroid.
+• Desactivado el bloque dependenciesInfo de Google Play en el APK release para compatibilidad con F-Droid.
 • Añadidos los metadatos completos de Fastlane (es-ES y en-US) con icono, gráfica Braun, descripciones y capturas.

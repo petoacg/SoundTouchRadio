@@ -6,9 +6,33 @@
 
 Nació como respuesta al cierre de la nube de Bose SoundTouch (6 de mayo de 2026) para que los altavoces sigan funcionando sin cuentas ni servidores de terceros. Hoy va mucho más allá: funciona con **altavoces Wi-Fi Bose SoundTouch** en tu red local, con **cualquier altavoz o auricular Bluetooth** y directamente en **el propio móvil**, con acceso a **miles de emisoras de todo el mundo** y a tu **propia biblioteca de URLs de stream**.
 
-- **[Descargar APK v1.24.3](../../releases/tag/v1.24.3)** (Android 8 o posterior)
-- **[Probar demo interactiva en el navegador](https://petoacg.github.io/SoundTouchRadio/)**
-- **[Guía de instalación paso a paso](INSTALAR.md)**
+<p align="center">
+  <a href="https://github.com/petoacg/SoundTouchRadio/releases/latest">
+    <img src="https://img.shields.io/badge/DESCARGAR_APK-v1.24.3-2A6F47?style=for-the-badge&logo=android&logoColor=E3E3E0&labelColor=1B1C1E" alt="Descargar APK v1.24.3">
+  </a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/petoacg/SoundTouchRadio">
+    <img src="https://img.shields.io/badge/ACTUALIZAR_CON-OBTAINIUM-1B1C1E?style=for-the-badge&logo=github&logoColor=8BD5A2&labelColor=2D2E30" alt="Instalar con Obtainium">
+  </a>
+  <a href="https://petoacg.github.io/SoundTouchRadio/">
+    <img src="https://img.shields.io/badge/DEMO_WEB-INTERACTIVA-1B1C1E?style=for-the-badge&logo=googlechrome&logoColor=FFB870&labelColor=2D2E30" alt="Probar demo interactiva">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/petoacg/SoundTouchRadio/actions/workflows/android.yml">
+    <img src="https://github.com/petoacg/SoundTouchRadio/actions/workflows/android.yml/badge.svg" alt="Android CI">
+  </a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-1B1C1E?style=flat&logo=android&logoColor=8BD5A2" alt="Android 8.0+">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/Licencia-MIT-1B1C1E?style=flat" alt="Licencia MIT">
+  </a>
+  <a href="CHANGELOG.md">
+    <img src="https://img.shields.io/badge/Cambios-v1.24.3-1B1C1E?style=flat" alt="Historial de cambios">
+  </a>
+  <a href="INSTALAR.md">
+    <img src="https://img.shields.io/badge/Gu%C3%ADa-INSTALAR-1B1C1E?style=flat" alt="Guía de instalación">
+  </a>
+</p>
 
 <!-- CAPTURAS-START -->
 <p align="center">
@@ -58,9 +82,15 @@ SoundTouch Radio es un **homenaje discreto a los equipos de radiodifusión, rece
 
 ## Instalar
 
-1. Descarga **`SoundTouchRadio-1.24.3.apk`** desde la [última release](../../releases/latest).
+### Opción 1 — APK directo (GitHub Releases)
+
+1. Descarga **`SoundTouchRadio-1.24.3.apk`** desde la **[última release](https://github.com/petoacg/SoundTouchRadio/releases/latest)** ([enlace directo al APK](https://github.com/petoacg/SoundTouchRadio/releases/download/v1.24.3/SoundTouchRadio-1.24.3.apk)).
 2. Ábrela en tu móvil Android (8.0 o posterior), permite instalar apps desde esa fuente si Android lo solicita e instala.
 3. Guía detallada: [INSTALAR.md](INSTALAR.md).
+
+### Opción 2 — Actualizaciones automáticas con Obtainium
+
+Si usas **[Obtainium](https://github.com/ImranR98/Obtainium)**, pulsa **[Añadir a Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/petoacg/SoundTouchRadio)** (o pega `https://github.com/petoacg/SoundTouchRadio`) para instalar y recibir actualizaciones automáticas directamente desde GitHub Releases.
 
 ### Compilar desde el código
 

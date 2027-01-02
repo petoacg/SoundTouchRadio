@@ -1,6 +1,6 @@
 # Historial de cambios
 
-- **1.24.3**: **preparación completa para F-Droid e IzzyOnDroid.**
+- **1.24.3**: **preparación completa para F-Droid.**
   - Desactivado el bloque `dependenciesInfo` en el APK/Bundle release para builds limpios y reproducibles sin metadatos de Google Play.
   - Añadida la estructura completa `fastlane/metadata/android/` en español e inglés (descripciones, notas de versión, icono 512×512, gráfica promocional Braun 1024×500 y capturas reales).
   - Demo web interactiva alineada con los cambios de diseño y física de la app.

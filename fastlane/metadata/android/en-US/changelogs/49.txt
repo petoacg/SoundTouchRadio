@@ -1,2 +1,2 @@
-• Disabled Google Play dependenciesInfo metadata block in release APKs for F-Droid and IzzyOnDroid compliance.
+• Disabled Google Play dependenciesInfo metadata block in release APKs for F-Droid compliance.
 • Added complete Fastlane store metadata (en-US & es-ES) with icon, Braun feature graphic, descriptions, and screenshots.
